@@ -39,6 +39,15 @@ function effects(){
     const loop=()=>{gx+=(tx-gx)*.12;gy+=(ty-gy)*.12;glow.style.transform='translate('+gx+'px,'+gy+'px)';if(Math.abs(tx-gx)+Math.abs(ty-gy)>.5)requestAnimationFrame(loop);else run=false};
     addEventListener('pointermove',e=>{tx=e.clientX;ty=e.clientY;glow.style.opacity='1';if(!run){run=true;requestAnimationFrame(loop)}},{passive:true});
     document.addEventListener('mouseleave',()=>glow.style.opacity='0');
+  }else{
+    /* phones: the gold light follows the finger while it scrolls or touches, then fades */
+    let hideT=null,lastY=null;
+    const at=(x,y)=>{glow.style.transform='translate('+x+'px,'+y+'px)';glow.style.opacity='1';clearTimeout(hideT)};
+    const fade=()=>{clearTimeout(hideT);hideT=setTimeout(()=>glow.style.opacity='0',450)};
+    addEventListener('touchstart',e=>{const t=e.touches[0];if(t){lastY=t.clientY;at(t.clientX,t.clientY)}},{passive:true});
+    addEventListener('touchmove',e=>{const t=e.touches[0];if(t){lastY=t.clientY;at(t.clientX,t.clientY)}},{passive:true});
+    addEventListener('touchend',fade,{passive:true});addEventListener('touchcancel',fade,{passive:true});
+    addEventListener('scroll',()=>{if(glow.style.opacity!=='1'){glow.style.transform='translate('+(innerWidth/2)+'px,'+(lastY==null?innerHeight*.6:lastY)+'px)';glow.style.opacity='1'}fade()},{passive:true});
   }
   let s='';for(let k=0;k<7;k++){const a=(-34+k*68/6)*Math.PI/180;s+='<line x1="60" y1="104" x2="'+(60+Math.sin(a)*58).toFixed(1)+'" y2="'+(104-Math.cos(a)*92).toFixed(1)+'" stroke="url(#rg)" stroke-width="'+(k===3?1.6:1.1)+'" stroke-linecap="round"/>'}
   const rays='<svg viewBox="0 0 120 120"><defs><linearGradient id="rg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#B98F4E"/><stop offset=".45" stop-color="#E9CF8E"/><stop offset="1" stop-color="#C9A45C" stop-opacity="0"/></linearGradient></defs>'+s+'<path d="M60 96l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#C9A45C" stroke="#FFEEB0" stroke-width=".6"/></svg>';
