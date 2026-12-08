@@ -67,17 +67,17 @@ dialog.dlg::backdrop{background:rgba(20,15,14,.6);backdrop-filter:blur(4px)}
 <script src="common.js"></script>
 <script>
 {
-const {sb,$,esc,mt,dt,dur,mb,today,wa,I,toast,effects,loginView,footer,sealScroll}=window.UVB;
+const {sb,$,esc,mt,dt,dur,mb,today,wa,I,toast,effects,loginView,footer,sealScroll,newCode}=window.UVB;
 const app=$('app'),dlg=$('dlg'),df=$('df');
 const METHODS=['M-Pesa','e-Mola','Transferência bancária','Numerário','Outro'];
 const IC={edit:I.pen,del:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg>',up:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20V9m-5 5 5-5 5 5M5 4h14"/></svg>'};
-let D={email:'',clients:[],deliveries:[],payments:[],videos:[],downloads:[],thumbs:{}};
+let D={email:'',clients:[],deliveries:[],payments:[],videos:[],downloads:[],thumbs:{},access:{}};
 effects();
 const portalURL=()=>location.origin+location.pathname.replace(/admin\.html$/,'');
 
 async function start(){
   const {data:{session}}=await sb.auth.getSession();
-  if(!session){loginView(app,{title:'Painel <em>UVB</em>',lead:'Área reservada à UVB. Entre com o e-mail da empresa e enviamos-lhe um código.',onIn:start});return}
+  if(!session){loginView(app,{mode:'admin',title:'Painel <em>UVB</em>',lead:'Área reservada à UVB. Enviamos um link de acesso para o e-mail da empresa.',onIn:start});return}
   D.email=(session.user.email||'').toLowerCase();
   const ad=await sb.from('admins').select('email').eq('email',D.email).maybeSingle();
   if(!ad.data){app.innerHTML='<div class="empty"><h2 style="font-size:40px">Esta área é reservada à UVB</h2><p>Entrou como '+esc(D.email)+'.</p><a class="btn" href="./">Ir para o portal</a> <button class="btn ghost" id="out">Sair</button></div>';$('out').onclick=out;return}
@@ -88,6 +88,7 @@ async function load(){
   const [c,d,p,v,x]=await Promise.all([sb.from('clients').select('*').order('created_at',{ascending:false}),sb.from('deliveries').select('*').order('created_at',{ascending:false}),sb.from('payments').select('*').order('paid_at'),sb.from('videos').select('*').order('sort_order'),sb.from('download_events').select('video_id,created_at').order('created_at',{ascending:false})]);
   for(const r of [c,d,p,v,x])if(r.error){toast('Erro ao carregar: '+r.error.message);return}
   Object.assign(D,{clients:c.data,deliveries:d.data,payments:p.data,videos:v.data,downloads:x.data});
+  const ac=await sb.rpc('admin_access_list');D.access={};(ac.data||[]).forEach(r=>D.access[r.email]=r);
   const paths=D.videos.map(v=>v.poster_path).filter(Boolean);
   if(paths.length){const {data}=await sb.storage.from('deliveries').createSignedUrls(paths,3600);(data||[]).forEach(r=>{if(r.signedUrl)D.thumbs[r.path]=r.signedUrl})}
   render();
@@ -104,7 +105,7 @@ function render(){
 }
 function clientCard(c){
   const ds=D.deliveries.filter(d=>d.client_id===c.id);
-  return '<section class="cl"><div class="clh"><div><h2>'+esc(c.full_name)+'</h2><div class="meta">'+(c.email?esc(c.email):'<span class="due">Sem e-mail: o cliente não consegue entrar</span>')+(c.phone?' · '+esc(c.phone):'')+'</div></div><div class="acts"><button class="btn ghost sm" data-a="share" data-id="'+c.id+'">Partilhar</button><a class="btn ghost sm" href="./?as='+c.id+'">Ver como cliente</a><button class="btn ghost sm" data-a="editc" data-id="'+c.id+'">Editar</button><button class="btn sm" data-a="newd" data-id="'+c.id+'">Nova entrega</button></div></div>'+
+  return '<section class="cl"><div class="clh"><div><h2>'+esc(c.full_name)+'</h2><div class="meta">'+(c.email?esc(c.email):'<span class="due">Sem e-mail: o cliente não consegue entrar</span>')+(c.phone?' · '+esc(c.phone):'')+(c.email?(D.access[c.email]?' · <span class="ok">Acesso activo'+(D.access[c.email].last_sign_in_at?' · último acesso '+dt(D.access[c.email].last_sign_in_at):'')+'</span>':' · <span class="due">Sem código de acesso</span>'):'')+'</div></div><div class="acts"><button class="btn sm" data-a="share" data-id="'+c.id+'">Código e partilha</button><a class="btn ghost sm" href="./?as='+c.id+'">Ver como cliente</a><button class="btn ghost sm" data-a="editc" data-id="'+c.id+'">Editar</button><button class="btn sm" data-a="newd" data-id="'+c.id+'">Nova entrega</button></div></div>'+
   (ds.length?ds.map(deliveryBlock).join(''):'<p class="muted small" style="margin:14px 0 0">Sem entregas.</p>')+'</section>';
 }
 function deliveryBlock(d){
@@ -169,10 +170,18 @@ function liquidate(deliveryId){
   });
 }
 function share(c){
-  const link=portalURL();const name=String(c.full_name).split(/\s+/)[0];
-  const text='Olá '+name+', os seus vídeos da UVB estão prontos. Aceda em '+link+(c.email?' com o e-mail '+c.email:'')+' — vai receber um código de acesso no e-mail. UVB · Agência Criativa';
-  const num=(c.phone||'').replace(/\D/g,'');
-  openDlg('<h3>Partilhar com '+esc(name)+'</h3>'+fld('Link do portal','<div class="copyrow"><input class="input" readonly value="'+esc(link)+'"><button type="button" class="btn ghost sm" id="cp">Copiar</button></div>')+fld('Mensagem','<textarea class="input" readonly>'+esc(text)+'</textarea>')+(c.email?'':'<p class="hint due">Este cliente ainda não tem e-mail: adicione-o em "Editar" para ele conseguir entrar.</p>')+'<div class="foot"><button type="button" class="btn ghost sm" data-close>Fechar</button><a class="btn sm" target="_blank" rel="noopener" href="'+esc('https://wa.me/'+num+'?text='+encodeURIComponent(text))+'">'+I.wa+'Enviar por WhatsApp</a></div>',async()=>dlg.close());
+  const link=portalURL();const name=String(c.full_name).split(/\s+/)[0];const num=(c.phone||'').replace(/\D/g,'');
+  if(!c.email){openDlg('<h3>Falta o e-mail</h3><p class="muted" style="margin:0">Adicione o e-mail de '+esc(name)+' em "Editar" para criar o acesso.</p><div class="foot"><button type="button" class="btn sm" data-close>OK</button></div>',async()=>dlg.close());return}
+  const has=!!D.access[c.email];
+  openDlg('<h3>Acesso de '+esc(name)+'</h3><p class="muted" style="margin:0">'+(has?'Este cliente já tem um código. Gerar um novo substitui o anterior.':'Gere um código pessoal e envie-o por WhatsApp. O cliente entra com o e-mail <b>'+esc(c.email)+'</b> e este código.')+'</p><div id="codeBox"></div>'+fld('Link do portal','<div class="copyrow"><input class="input" readonly value="'+esc(link)+'"><button type="button" class="btn ghost sm" id="cp">Copiar</button></div>')+'<div class="foot"><button type="button" class="btn ghost sm" data-close>Fechar</button><button type="submit" class="btn sm">'+(has?'Gerar novo código':'Gerar código')+'</button></div>',async()=>{
+    const code=newCode();const {error}=await sb.rpc('admin_set_access',{p_email:c.email,p_code:code});
+    if(error)return toast('Erro: '+error.message);
+    const text='Olá '+name+', os seus vídeos da UVB estão prontos. Aceda em '+link+'\nE-mail: '+c.email+'\nCódigo de acesso: '+code+'\nUVB · Agência Criativa';
+    $('codeBox').innerHTML='<div style="margin:6px 0 4px;padding:16px;border:1px solid var(--gold);border-radius:14px;text-align:center;font:400 34px/1 \'Cormorant Garamond\',serif;letter-spacing:.12em">'+code+'</div><p class="hint">Guarde ou envie agora: por segurança, o código só aparece uma vez.</p><div class="foot" style="justify-content:flex-start"><a class="btn sm" target="_blank" rel="noopener" href="'+esc('https://wa.me/'+num+'?text='+encodeURIComponent(text))+'">'+I.wa+'Enviar por WhatsApp</a><button type="button" class="btn ghost sm" id="cpc">Copiar mensagem</button></div>';
+    $('cpc').onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('Mensagem copiada.')}catch(_){toast('Copie manualmente.')}};
+    df.querySelector('[type=submit]').textContent='Gerar outro código';D.needReload=true;
+    const ac=await sb.rpc('admin_access_list');D.access={};(ac.data||[]).forEach(r=>D.access[r.email]=r);
+  });
   $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast('Link copiado.')}catch(_){toast('Copie o link manualmente.')}};
 }
 /* videos */
@@ -223,6 +232,7 @@ function videoForm(vd,deliveryId){
   if(!isNew&&vd.final_path)sb.storage.from('deliveries').createSignedUrl(vd.final_path,3600).then(r=>{if(r.data)showCapa(r.data.signedUrl)});
   if(!isNew)$('delv').onclick=()=>confirmDo('Apagar "'+esc(vd.title)+'"?','Apaga o vídeo, a capa e a pré-visualização do armazenamento.',async()=>{const ps=[vd.final_path,vd.preview_path,vd.poster_path].filter(Boolean);if(ps.length)await sb.storage.from('deliveries').remove(ps);const {error}=await sb.from('videos').delete().eq('id',vd.id);if(error)return toast(error.message);toast('Vídeo apagado.');load()});
 }
+dlg.addEventListener('close',()=>{if(D.needReload){D.needReload=false;load()}});
 start();
 }
 </script>
