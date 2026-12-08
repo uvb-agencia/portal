@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UVB · Painel</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1E1614">
+<link rel="icon" href="media/favicon.png"><link rel="apple-touch-icon" href="media/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.page{padding:clamp(24px,4vw,48px) max(5vw,16px) 80px;max-width:1180px;margin:0 auto}
+.top2{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:26px}
+.top2 h1{font-size:clamp(38px,5vw,54px)}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid rgba(117,76,41,.28);border-bottom:1px solid rgba(117,76,41,.28);margin-bottom:34px}
+.tot div{padding:18px 16px;border-left:1px solid rgba(117,76,41,.18)}.tot div:first-child{border-left:0;padding-left:0}
+.tot .k{font-size:13px;color:var(--ink3)}.tot .v{font:300 clamp(28px,3.4vw,40px)/1.1 "Cormorant Garamond",serif;white-space:nowrap}
+@media(max-width:560px){.tot{grid-template-columns:1fr}.tot div{border-left:0;padding-left:0;border-top:1px solid rgba(117,76,41,.18)}.tot div:first-child{border-top:0}}
+.cl{border:1px solid var(--rule);border-radius:20px;background:rgba(255,255,255,.4);padding:clamp(18px,3vw,28px);margin-bottom:22px}
+.clh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.clh h2{font-size:32px}
+.clh .meta{font-size:14px;color:var(--ink3)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.dv{border-top:1px solid var(--rule);margin-top:18px;padding-top:18px}
+.dvh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.dvh h3{font-size:26px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:5px 11px;border-radius:999px;background:rgba(110,154,111,.15);color:var(--ok)}
+.pill.due{background:rgba(185,130,58,.14);color:var(--due)}
+.money{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--ink3);margin:10px 0 12px}.money b{color:var(--brown);font-weight:500}
+.bar{height:5px;border-radius:9px;background:rgba(117,76,41,.12);overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--bronze),var(--gold),var(--champ))}
+.sub{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:22px}
+@media(max-width:820px){.sub{grid-template-columns:1fr}}
+.box h4{font-size:22px;margin-bottom:8px}
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(117,76,41,.12);font-size:14px}
+.li:last-child{border-bottom:0}
+.li .t{min-width:0}.li .t b{font-weight:500}.li .t span{display:block;font-size:12px;color:var(--ink3)}
+.icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--rule);background:transparent;display:grid;place-items:center;cursor:pointer;flex:none;color:var(--bronze)}
+.vrow{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(117,76,41,.12)}
+.vrow:last-child{border-bottom:0}
+.vrow .th{width:54px;aspect-ratio:9/16;border-radius:8px;background:var(--esp) center/cover;border:1px solid var(--rule)}
+.vrow .t b{font-weight:500;font-size:15px}.vrow .t span{display:block;font-size:12px;color:var(--ink3)}
+.ok{color:var(--ok)}.due{color:var(--due)}
+.empty{text-align:center;padding:60px 20px;color:var(--ink3)}
+dialog.dlg{border:1px solid var(--rule);border-radius:22px;padding:0;background:var(--beige);color:var(--brown);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog.dlg::backdrop{background:rgba(20,15,14,.6);backdrop-filter:blur(4px)}
+.dlg form{padding:24px;display:grid;gap:14px}
+.dlg h3{font-size:30px}
+.dlg .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:480px){.dlg .row{grid-template-columns:1fr}}
+.dlg textarea.input{min-height:90px;padding:12px 16px;resize:vertical}
+.dlg select.input{appearance:auto}
+.dlg .foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:4px}
+.prog{height:6px;border-radius:9px;background:rgba(117,76,41,.12);overflow:hidden}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--bronze),var(--gold))}
+.capa{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center}
+.capa video{width:120px;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:var(--esp)}
+.hint{font-size:12px;color:var(--ink3);margin:0}
+.copyrow{display:flex;gap:8px}.copyrow .input{flex:1}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading"><div class="spin" aria-label="A carregar"></div></div></div>
+<dialog class="dlg" id="dlg"><form id="df" method="dialog" novalidate></form></dialog>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const {sb,$,esc,mt,dt,dur,mb,today,wa,I,toast,effects,loginView,footer,sealScroll}=window.UVB;
+const app=$('app'),dlg=$('dlg'),df=$('df');
+const METHODS=['M-Pesa','e-Mola','Transferência bancária','Numerário','Outro'];
+const IC={edit:I.pen,del:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg>',up:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20V9m-5 5 5-5 5 5M5 4h14"/></svg>'};
+let D={email:'',clients:[],deliveries:[],payments:[],videos:[],downloads:[],thumbs:{}};
+effects();
+const portalURL=()=>location.origin+location.pathname.replace(/admin\.html$/,'');
+
+async function start(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){loginView(app,{title:'Painel <em>UVB</em>',lead:'Área reservada à UVB. Entre com o e-mail da empresa e enviamos-lhe um código.',onIn:start});return}
+  D.email=(session.user.email||'').toLowerCase();
+  const ad=await sb.from('admins').select('email').eq('email',D.email).maybeSingle();
+  if(!ad.data){app.innerHTML='<div class="empty"><h2 style="font-size:40px">Esta área é reservada à UVB</h2><p>Entrou como '+esc(D.email)+'.</p><a class="btn" href="./">Ir para o portal</a> <button class="btn ghost" id="out">Sair</button></div>';$('out').onclick=out;return}
+  await load();
+}
+async function out(){await sb.auth.signOut();location.href='admin.html'}
+async function load(){
+  const [c,d,p,v,x]=await Promise.all([sb.from('clients').select('*').order('created_at',{ascending:false}),sb.from('deliveries').select('*').order('created_at',{ascending:false}),sb.from('payments').select('*').order('paid_at'),sb.from('videos').select('*').order('sort_order'),sb.from('download_events').select('video_id,created_at').order('created_at',{ascending:false})]);
+  for(const r of [c,d,p,v,x])if(r.error){toast('Erro ao carregar: '+r.error.message);return}
+  Object.assign(D,{clients:c.data,deliveries:d.data,payments:p.data,videos:v.data,downloads:x.data});
+  const paths=D.videos.map(v=>v.poster_path).filter(Boolean);
+  if(paths.length){const {data}=await sb.storage.from('deliveries').createSignedUrls(paths,3600);(data||[]).forEach(r=>{if(r.signedUrl)D.thumbs[r.path]=r.signedUrl})}
+  render();
+}
+const money=d=>{const paid=D.payments.filter(p=>p.delivery_id===d.id).reduce((a,p)=>a+p.amount_mt,0);return {paid,total:d.total_amount_mt,bal:Math.max(0,d.total_amount_mt-paid),isPaid:paid>=d.total_amount_mt}};
+function render(){
+  const tot=D.deliveries.reduce((a,d)=>{const m=money(d);a.f+=m.total;a.r+=Math.min(m.paid,m.total);a.o+=m.bal;return a},{f:0,r:0,o:0});
+  app.innerHTML='<header class="top"><a class="brandrow" href="admin.html"><img src="media/uvb-mark-foil.svg" width="94" height="36" alt="UVB"><i></i><span>Painel</span></a><div class="who"><span>'+esc(D.email)+'</span><button class="btn ghost sm" id="out" type="button">Sair</button></div></header>'+
+  '<main class="page"><div class="top2"><h1>Clientes e entregas</h1><button class="btn" id="newc">Novo cliente</button></div>'+
+  '<div class="tot"><div><div class="k">Total facturado</div><div class="v">'+mt(tot.f)+'</div></div><div><div class="k">Recebido</div><div class="v ok">'+mt(tot.r)+'</div></div><div><div class="k">Em aberto</div><div class="v '+(tot.o?'due':'')+'">'+mt(tot.o)+'</div></div></div>'+
+  (D.clients.length?D.clients.map(clientCard).join(''):'<div class="empty">Ainda não há clientes. Comece por "Novo cliente".</div>')+'</main>'+footer();
+  $('out').onclick=out;$('newc').onclick=()=>clientForm();sealScroll();
+  app.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.a,b.dataset.id)));
+}
+function clientCard(c){
+  const ds=D.deliveries.filter(d=>d.client_id===c.id);
+  return '<section class="cl"><div class="clh"><div><h2>'+esc(c.full_name)+'</h2><div class="meta">'+(c.email?esc(c.email):'<span class="due">Sem e-mail: o cliente não consegue entrar</span>')+(c.phone?' · '+esc(c.phone):'')+'</div></div><div class="acts"><button class="btn ghost sm" data-a="share" data-id="'+c.id+'">Partilhar</button><a class="btn ghost sm" href="./?as='+c.id+'">Ver como cliente</a><button class="btn ghost sm" data-a="editc" data-id="'+c.id+'">Editar</button><button class="btn sm" data-a="newd" data-id="'+c.id+'">Nova entrega</button></div></div>'+
+  (ds.length?ds.map(deliveryBlock).join(''):'<p class="muted small" style="margin:14px 0 0">Sem entregas.</p>')+'</section>';
+}
+function deliveryBlock(d){
+  const m=money(d),pays=D.payments.filter(p=>p.delivery_id===d.id),vids=D.videos.filter(v=>v.delivery_id===d.id);
+  return '<div class="dv"><div class="dvh"><div><h3>'+esc(d.title)+'</h3><div class="small muted">'+(d.status==='em_producao'?'Em produção':'Entregue'+(d.delivered_at?' a '+dt(d.delivered_at):''))+'</div></div><div class="acts"><span class="pill'+(m.isPaid?'':' due')+'">'+(m.isPaid?'Liquidado':'Saldo em aberto')+'</span><button class="icon" aria-label="Editar entrega" data-a="editd" data-id="'+d.id+'">'+IC.edit+'</button></div></div>'+
+  '<div class="money"><span>Valor <b>'+mt(m.total)+'</b></span><span>Pago <b>'+mt(m.paid)+'</b></span><span>Saldo <b class="'+(m.bal?'due':'ok')+'">'+mt(m.bal)+'</b></span></div><div class="bar"><i style="width:'+(m.total?Math.min(100,m.paid/m.total*100):100)+'%"></i></div>'+
+  '<div class="sub"><div class="box"><h4>Pagamentos</h4>'+(pays.length?pays.map(p=>'<div class="li"><div class="t"><b>'+mt(p.amount_mt)+'</b><span>'+esc(p.method)+' · '+dt(p.paid_at)+(p.note?' · '+esc(p.note):'')+'</span></div><button class="icon" aria-label="Apagar pagamento" data-a="delp" data-id="'+p.id+'">'+IC.del+'</button></div>').join(''):'<p class="small muted">Sem pagamentos.</p>')+
+  '<div class="acts" style="margin-top:12px"><button class="btn sm" data-a="newp" data-id="'+d.id+'">Registar pagamento</button>'+(m.bal?'<button class="btn ghost sm" data-a="liq" data-id="'+d.id+'">Marcar como liquidado</button>':'')+'</div></div>'+
+  '<div class="box"><h4>Vídeos</h4>'+(vids.length?vids.map(v=>{const th=v.poster_path&&D.thumbs[v.poster_path];const n=D.downloads.filter(x=>x.video_id===v.id).length;return '<div class="vrow"><div class="th" style="'+(th?'background-image:url(\''+esc(th)+'\')':'')+'"></div><div class="t"><b>'+esc(v.title)+'</b><span>'+esc(v.subtitle||'')+(v.duration_seconds?' · '+dur(v.duration_seconds):'')+(v.file_size_bytes?' · '+mb(v.file_size_bytes):'')+'</span><span>'+(v.final_path?'<span class="ok">Final carregado</span>':'<span class="due">Falta o ficheiro final</span>')+' · '+(v.preview_path?'pré-visualização ok':'sem pré-visualização')+(n?' · '+n+' download'+(n>1?'s':''):'')+'</span></div><button class="icon" aria-label="Editar vídeo" data-a="editv" data-id="'+v.id+'">'+IC.up+'</button></div>'}).join(''):'<p class="small muted">Sem vídeos.</p>')+
+  '<div class="acts" style="margin-top:12px"><button class="btn sm" data-a="newv" data-id="'+d.id+'">Adicionar vídeo</button></div></div></div></div>';
+}
+function act(a,id){
+  if(a==='editc')clientForm(D.clients.find(c=>c.id===id));
+  if(a==='newd')deliveryForm(null,id);
+  if(a==='editd')deliveryForm(D.deliveries.find(d=>d.id===id));
+  if(a==='newp')paymentForm(id);
+  if(a==='liq')liquidate(id);
+  if(a==='delp')confirmDo('Apagar este pagamento?','O saldo da entrega volta a subir.',async()=>{const {error}=await sb.from('payments').delete().eq('id',id);if(error)return toast(error.message);toast('Pagamento apagado.');load()});
+  if(a==='newv')videoForm(null,id);
+  if(a==='editv')videoForm(D.videos.find(v=>v.id===id));
+  if(a==='share')share(D.clients.find(c=>c.id===id));
+}
+/* dialogs */
+function openDlg(html,onSubmit){df.innerHTML=html;dlg.showModal();df.onsubmit=async e=>{e.preventDefault();const b=df.querySelector('[type=submit]');if(b)b.disabled=true;try{await onSubmit(new FormData(df))}finally{if(b)b.disabled=false}};df.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dlg.close())}
+const fld=(l,inner)=>'<div class="field"><label>'+l+'</label>'+inner+'</div>';
+const foot=(ok)=>'<div class="foot"><button type="button" class="btn ghost sm" data-close>Cancelar</button><button type="submit" class="btn sm">'+(ok||'Guardar')+'</button></div>';
+function confirmDo(t,s,fn){openDlg('<h3>'+t+'</h3><p class="muted" style="margin:0">'+s+'</p>'+foot('Confirmar'),async()=>{await fn();dlg.close()})}
+function clientForm(c){
+  c=c||{};
+  openDlg('<h3>'+(c.id?'Editar cliente':'Novo cliente')+'</h3>'+fld('Nome completo','<input class="input" name="full_name" required value="'+esc(c.full_name||'')+'">')+fld('E-mail (para entrar no portal)','<input class="input" type="email" name="email" value="'+esc(c.email||'')+'">')+fld('Telefone / WhatsApp','<input class="input" name="phone" inputmode="tel" placeholder="+258 8x xxx xxxx" value="'+esc(c.phone||'')+'">')+fld('Notas','<textarea class="input" name="notes">'+esc(c.notes||'')+'</textarea>')+foot()+(c.id?'<button type="button" class="linkbtn" id="delc" style="justify-self:start;color:var(--due)">Apagar cliente e todas as entregas</button>':''),async f=>{
+    const row={full_name:f.get('full_name').trim(),email:(f.get('email')||'').trim().toLowerCase()||null,phone:(f.get('phone')||'').trim()||null,notes:(f.get('notes')||'').trim()||null};
+    if(!row.full_name)return toast('Escreva o nome.');
+    const r=c.id?await sb.from('clients').update(row).eq('id',c.id):await sb.from('clients').insert(row);
+    if(r.error)return toast(/duplicate/.test(r.error.message)?'Já existe um cliente com este e-mail.':r.error.message);
+    dlg.close();toast('Cliente guardado.');load();
+  });
+  if(c.id)$('delc').onclick=()=>confirmDo('Apagar '+esc(c.full_name)+'?','Apaga o cliente, as entregas, os pagamentos e os registos dos vídeos. Os ficheiros ficam no armazenamento.',async()=>{const {error}=await sb.from('clients').delete().eq('id',c.id);if(error)return toast(error.message);toast('Cliente apagado.');load()});
+}
+function deliveryForm(d,clientId){
+  d=d||{client_id:clientId,title:'Entrega de vídeos',status:'entregue',delivered_at:today(),total_amount_mt:''};
+  openDlg('<h3>'+(d.id?'Editar entrega':'Nova entrega')+'</h3>'+fld('Título','<input class="input" name="title" required value="'+esc(d.title||'')+'">')+fld('Descrição (aparece ao cliente)','<textarea class="input" name="description">'+esc(d.description||'')+'</textarea>')+'<div class="row">'+fld('Valor total (MT)','<input class="input" name="total" inputmode="numeric" required value="'+esc(d.total_amount_mt)+'">')+fld('Estado','<select class="input" name="status"><option value="entregue"'+(d.status==='entregue'?' selected':'')+'>Entregue</option><option value="em_producao"'+(d.status==='em_producao'?' selected':'')+'>Em produção</option></select>')+'</div><div class="row">'+fld('Data do pedido','<input class="input" type="date" name="ordered_at" value="'+esc(d.ordered_at||'')+'">')+fld('Data de entrega','<input class="input" type="date" name="delivered_at" value="'+esc(d.delivered_at||'')+'">')+'</div>'+foot()+(d.id?'<button type="button" class="linkbtn" id="deld" style="justify-self:start;color:var(--due)">Apagar entrega</button>':''),async f=>{
+    const total=parseInt(String(f.get('total')).replace(/\D/g,''),10);if(isNaN(total))return toast('Escreva o valor em meticais.');
+    const row={client_id:d.client_id,title:f.get('title').trim()||'Entrega de vídeos',description:(f.get('description')||'').trim()||null,total_amount_mt:total,status:f.get('status'),ordered_at:f.get('ordered_at')||null,delivered_at:f.get('delivered_at')||null};
+    const r=d.id?await sb.from('deliveries').update(row).eq('id',d.id):await sb.from('deliveries').insert(row);
+    if(r.error)return toast(r.error.message);dlg.close();toast('Entrega guardada.');load();
+  });
+  if(d.id)$('deld').onclick=()=>confirmDo('Apagar esta entrega?','Apaga a entrega, os pagamentos e os registos dos vídeos.',async()=>{const {error}=await sb.from('deliveries').delete().eq('id',d.id);if(error)return toast(error.message);toast('Entrega apagada.');load()});
+}
+function paymentForm(deliveryId){
+  const d=D.deliveries.find(x=>x.id===deliveryId),m=money(d);
+  openDlg('<h3>Registar pagamento</h3><p class="muted small" style="margin:0">'+esc(d.title)+' · saldo actual '+mt(m.bal)+'</p><div class="row">'+fld('Valor (MT)','<input class="input" name="amount" inputmode="numeric" required value="'+(m.bal||'')+'">')+fld('Método','<select class="input" name="method">'+METHODS.map(x=>'<option>'+x+'</option>').join('')+'</select>')+'</div><div class="row">'+fld('Data','<input class="input" type="date" name="paid_at" required value="'+today()+'">')+fld('Nota','<input class="input" name="note" placeholder="Ref. M-Pesa, etc.">')+'</div>'+foot('Registar'),async f=>{
+    const amount=parseInt(String(f.get('amount')).replace(/\D/g,''),10);if(!(amount>0))return toast('Escreva um valor maior que zero.');
+    const {error}=await sb.from('payments').insert({delivery_id:deliveryId,amount_mt:amount,method:f.get('method'),paid_at:f.get('paid_at')||today(),note:(f.get('note')||'').trim()||null});
+    if(error)return toast(error.message);dlg.close();toast('Pagamento registado.');load();
+  });
+}
+function liquidate(deliveryId){
+  const d=D.deliveries.find(x=>x.id===deliveryId),m=money(d);
+  openDlg('<h3>Marcar como liquidado?</h3><p class="muted" style="margin:0">Regista um pagamento de <b>'+mt(m.bal)+'</b> hoje. As versões finais ficam logo disponíveis para o cliente descarregar.</p>'+fld('Método','<select class="input" name="method">'+METHODS.map(x=>'<option>'+x+'</option>').join('')+'</select>')+foot('Confirmar'),async f=>{
+    const {error}=await sb.from('payments').insert({delivery_id:deliveryId,amount_mt:m.bal,method:f.get('method'),paid_at:today(),note:'Liquidação'});
+    if(error)return toast(error.message);dlg.close();toast('Entrega liquidada. Downloads desbloqueados.');load();
+  });
+}
+function share(c){
+  const link=portalURL();const name=String(c.full_name).split(/\s+/)[0];
+  const text='Olá '+name+', os seus vídeos da UVB estão prontos. Aceda em '+link+(c.email?' com o e-mail '+c.email:'')+' — vai receber um código de acesso no e-mail. UVB · Agência Criativa';
+  const num=(c.phone||'').replace(/\D/g,'');
+  openDlg('<h3>Partilhar com '+esc(name)+'</h3>'+fld('Link do portal','<div class="copyrow"><input class="input" readonly value="'+esc(link)+'"><button type="button" class="btn ghost sm" id="cp">Copiar</button></div>')+fld('Mensagem','<textarea class="input" readonly>'+esc(text)+'</textarea>')+(c.email?'':'<p class="hint due">Este cliente ainda não tem e-mail: adicione-o em "Editar" para ele conseguir entrar.</p>')+'<div class="foot"><button type="button" class="btn ghost sm" data-close>Fechar</button><a class="btn sm" target="_blank" rel="noopener" href="'+esc('https://wa.me/'+num+'?text='+encodeURIComponent(text))+'">'+I.wa+'Enviar por WhatsApp</a></div>',async()=>dlg.close());
+  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast('Link copiado.')}catch(_){toast('Copie o link manualmente.')}};
+}
+/* videos */
+function upload(path,file,onProg){
+  return new Promise(async(res,rej)=>{
+    const {data:{session}}=await sb.auth.getSession();
+    const x=new XMLHttpRequest();x.open('POST',window.UVB_CONFIG.url+'/storage/v1/object/deliveries/'+path.split('/').map(encodeURIComponent).join('/'));
+    x.setRequestHeader('Authorization','Bearer '+session.access_token);x.setRequestHeader('apikey',window.UVB_CONFIG.key);x.setRequestHeader('x-upsert','true');x.setRequestHeader('Content-Type',file.type||'video/mp4');x.setRequestHeader('cache-control','3600');
+    x.upload.onprogress=e=>{if(e.lengthComputable)onProg&&onProg(e.loaded/e.total)};
+    x.onload=()=>x.status<300?res():rej(new Error(x.status===413?'Ficheiro demasiado grande (máx. 50 MB).':'Falha no envio ('+x.status+'): '+x.responseText.slice(0,120)));
+    x.onerror=()=>rej(new Error('Falha de ligação no envio.'));x.send(file);
+  });
+}
+function meta(file){return new Promise((res,rej)=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;v.playsInline=true;v.src=URL.createObjectURL(file);v.onloadedmetadata=()=>res({v,duration:v.duration,width:v.videoWidth,height:v.videoHeight});v.onerror=()=>rej(new Error('Não foi possível ler o vídeo. Use MP4 (H.264).'))})}
+function grab(v,t){return new Promise((res,rej)=>{const go=()=>{const w=720,h=Math.round(720*v.videoHeight/v.videoWidth)||1280;const c=document.createElement('canvas');c.width=w;c.height=h;try{c.getContext('2d').drawImage(v,0,0,w,h);c.toBlob(b=>b?res(b):rej(new Error('capa')),'image/jpeg',.86)}catch(e){rej(e)}};v.onseeked=go;v.currentTime=Math.min(Math.max(0,t),Math.max(0,(v.duration||1)-.1))})}
+function videoForm(vd,deliveryId){
+  const isNew=!vd;vd=vd||{delivery_id:deliveryId,title:'',subtitle:'',sort_order:D.videos.filter(v=>v.delivery_id===deliveryId).length+1};
+  openDlg('<h3>'+(isNew?'Adicionar vídeo':'Editar vídeo')+'</h3>'+fld('Título','<input class="input" name="title" required value="'+esc(vd.title)+'">')+'<div class="row">'+fld('Subtítulo / categoria','<input class="input" name="subtitle" placeholder="Reel · Evento" value="'+esc(vd.subtitle||'')+'">')+fld('Ordem','<input class="input" name="sort_order" inputmode="numeric" value="'+esc(vd.sort_order)+'">')+'</div>'+
+  fld('Ficheiro final (MP4, até 50 MB)'+(vd.final_path?' · já carregado':''),'<input class="input" style="padding-top:12px" type="file" name="final" accept="video/mp4,video/quicktime">')+
+  '<div class="capa" id="capaBox" hidden><video id="cv" muted playsinline></video><div>'+fld('Escolher capa','<input type="range" id="ct" min="0" max="1000" value="80">')+'<p class="hint">Arraste para escolher o momento da capa.</p></div></div>'+
+  fld('Pré-visualização com marca d\'água (opcional, para clientes com saldo)'+(vd.preview_path?' · já carregada':''),'<input class="input" style="padding-top:12px" type="file" name="preview" accept="video/mp4,video/quicktime">')+
+  '<div class="prog" id="pg" hidden><i></i></div><p class="hint" id="pgt"></p>'+foot(isNew?'Adicionar':'Guardar')+(isNew?'':'<button type="button" class="linkbtn" id="delv" style="justify-self:start;color:var(--due)">Apagar vídeo</button>'),async f=>{
+    const title=f.get('title').trim();if(!title)return toast('Escreva o título.');
+    const fin=f.get('final'),pre=f.get('preview');const hasFin=fin&&fin.size,hasPre=pre&&pre.size;
+    if(isNew&&!hasFin)return toast('Escolha o ficheiro final.');
+    for(const x of [hasFin&&fin,hasPre&&pre])if(x&&x.size>52428800)return toast('"'+x.name+'" tem mais de 50 MB. Exporte com menos qualidade ou divida.');
+    const row={delivery_id:vd.delivery_id,title,subtitle:(f.get('subtitle')||'').trim()||null,sort_order:parseInt(f.get('sort_order'),10)||1};
+    let id=vd.id;
+    if(isNew){const r=await sb.from('videos').insert(row).select('id').single();if(r.error)return toast(r.error.message);id=r.data.id}
+    const base=vd.delivery_id+'/'+id+'/',pg=$('pg'),pgi=pg.querySelector('i'),pgt=$('pgt');
+    try{
+      if(hasFin){
+        pg.hidden=false;pgt.textContent='A enviar o vídeo final…';
+        const mtd=await meta(fin);await upload(base+'final.mp4',fin,p=>{pgi.style.width=Math.round(p*100)+'%';pgt.textContent='A enviar o vídeo final… '+Math.round(p*100)+'%'});
+        Object.assign(row,{final_path:base+'final.mp4',duration_seconds:Math.round(mtd.duration*100)/100,width:mtd.width,height:mtd.height,file_size_bytes:fin.size});
+        pgt.textContent='A criar a capa…';const t=($('ct').value/1000)*(capV?capV.duration:mtd.duration)||1.5;
+        const blob=await grab(capV||mtd.v,capV?t:Math.min(1.5,mtd.duration/2));await upload(base+'poster.jpg',new File([blob],'poster.jpg',{type:'image/jpeg'}));row.poster_path=base+'poster.jpg';
+      }else if(capV&&capDirty){pgt.textContent='A actualizar a capa…';const blob=await grab(capV,($('ct').value/1000)*capV.duration);await upload(base+'poster.jpg',new File([blob],'poster.jpg',{type:'image/jpeg'}));row.poster_path=base+'poster.jpg'}
+      if(hasPre){pg.hidden=false;pgi.style.width='0';await upload(base+'preview.mp4',pre,p=>{pgi.style.width=Math.round(p*100)+'%';pgt.textContent='A enviar a pré-visualização… '+Math.round(p*100)+'%'});row.preview_path=base+'preview.mp4'}
+      const r=await sb.from('videos').update(row).eq('id',id);if(r.error)throw r.error;
+      dlg.close();toast('Vídeo guardado.');load();
+    }catch(e){pgt.textContent='';toast(e.message||'Erro no envio.');if(isNew&&!hasFin)await sb.from('videos').delete().eq('id',id)}
+  });
+  let capV=null,capDirty=false;const box=$('capaBox'),cv=$('cv'),ct=$('ct');
+  const showCapa=src=>{box.hidden=false;cv.crossOrigin='anonymous';cv.src=src;capV=cv;cv.onloadedmetadata=()=>{cv.currentTime=(ct.value/1000)*cv.duration}};
+  ct.oninput=()=>{capDirty=true;if(cv.duration)cv.currentTime=(ct.value/1000)*cv.duration};
+  df.querySelector('[name=final]').onchange=e=>{const fl=e.target.files[0];if(fl){capDirty=true;showCapa(URL.createObjectURL(fl))}};
+  if(!isNew&&vd.final_path)sb.storage.from('deliveries').createSignedUrl(vd.final_path,3600).then(r=>{if(r.data)showCapa(r.data.signedUrl)});
+  if(!isNew)$('delv').onclick=()=>confirmDo('Apagar "'+esc(vd.title)+'"?','Apaga o vídeo, a capa e a pré-visualização do armazenamento.',async()=>{const ps=[vd.final_path,vd.preview_path,vd.poster_path].filter(Boolean);if(ps.length)await sb.storage.from('deliveries').remove(ps);const {error}=await sb.from('videos').delete().eq('id',vd.id);if(error)return toast(error.message);toast('Vídeo apagado.');load()});
+}
+start();
+}
+</script>
+</body>
+</html>
