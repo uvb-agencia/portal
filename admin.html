@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UVB · Painel</title>
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#1E1614">
 <link rel="icon" href="media/favicon.png"><link rel="apple-touch-icon" href="media/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,9 +16,9 @@
 .top2{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:26px}
 .top2 h1{font-size:clamp(38px,5vw,54px)}
 .tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid rgba(117,76,41,.28);border-bottom:1px solid rgba(117,76,41,.28);margin-bottom:34px}
-.tot div{padding:18px 16px;border-left:1px solid rgba(117,76,41,.18)}.tot div:first-child{border-left:0;padding-left:0}
+.tot>div{padding:18px 16px;border-left:1px solid rgba(117,76,41,.18)}.tot>div:first-child{border-left:0;padding-left:0}
 .tot .k{font-size:13px;color:var(--ink3)}.tot .v{font:300 clamp(28px,3.4vw,40px)/1.1 "Cormorant Garamond",serif;white-space:nowrap}
-@media(max-width:560px){.tot{grid-template-columns:1fr}.tot div{border-left:0;padding-left:0;border-top:1px solid rgba(117,76,41,.18)}.tot div:first-child{border-top:0}}
+@media(max-width:560px){.tot{grid-template-columns:1fr}.tot>div{border-left:0;padding-left:0;border-top:1px solid rgba(117,76,41,.18)}.tot>div:first-child{border-top:0}}
 .cl{border:1px solid var(--rule);border-radius:20px;background:rgba(255,255,255,.4);padding:clamp(18px,3vw,28px);margin-bottom:22px}
 .clh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .clh h2{font-size:32px}
@@ -64,6 +65,7 @@ dialog.dlg::backdrop{background:rgba(20,15,14,.6);backdrop-filter:blur(4px)}
 <dialog class="dlg" id="dlg"><form id="df" method="dialog" novalidate></form></dialog>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
+<script src="vendor/tus.min.js"></script>
 <script src="common.js"></script>
 <script>
 {
@@ -71,23 +73,26 @@ const {sb,$,esc,mt,dt,dur,mb,today,wa,I,toast,effects,loginView,footer,sealScrol
 const app=$('app'),dlg=$('dlg'),df=$('df');
 const METHODS=['M-Pesa','e-Mola','Transferência bancária','Numerário','Outro'];
 const IC={edit:I.pen,del:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg>',up:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20V9m-5 5 5-5 5 5M5 4h14"/></svg>'};
-let D={email:'',clients:[],deliveries:[],payments:[],videos:[],downloads:[],thumbs:{},access:{}};
+let D={email:'',notes:{},clients:[],deliveries:[],payments:[],videos:[],downloads:[],thumbs:{},access:{}};
 effects();
 const portalURL=()=>location.origin+location.pathname.replace(/admin\.html$/,'');
 
 async function start(){
   const {data:{session}}=await sb.auth.getSession();
-  if(!session){loginView(app,{mode:'admin',title:'Painel <em>UVB</em>',lead:'Área reservada à UVB. Enviamos um link de acesso para o e-mail da empresa.',onIn:start});return}
+  if(!session){loginView(app,{mode:'admin',title:'Painel <em>UVB</em>',lead:'Área reservada à UVB. Entre com o e-mail da empresa e a sua palavra-passe.',onIn:start});return}
   D.email=(session.user.email||'').toLowerCase();
   const ad=await sb.from('admins').select('email').eq('email',D.email).maybeSingle();
+  if(ad.error){return offline()}
   if(!ad.data){app.innerHTML='<div class="empty"><h2 style="font-size:40px">Esta área é reservada à UVB</h2><p>Entrou como '+esc(D.email)+'.</p><a class="btn" href="./">Ir para o portal</a> <button class="btn ghost" id="out">Sair</button></div>';$('out').onclick=out;return}
   await load();
 }
+function offline(){app.innerHTML='<div class="empty"><h2 style="font-size:36px">Sem ligação</h2><p>Não foi possível falar com o servidor. Verifique a internet.</p><button class="btn" type="button" onclick="location.reload()">Tentar de novo</button></div>'}
 async function out(){await sb.auth.signOut();location.href='admin.html'}
 async function load(){
   const [c,d,p,v,x]=await Promise.all([sb.from('clients').select('*').order('created_at',{ascending:false}),sb.from('deliveries').select('*').order('created_at',{ascending:false}),sb.from('payments').select('*').order('paid_at'),sb.from('videos').select('*').order('sort_order'),sb.from('download_events').select('video_id,created_at').order('created_at',{ascending:false})]);
-  for(const r of [c,d,p,v,x])if(r.error){toast('Erro ao carregar: '+r.error.message);return}
+  for(const r of [c,d,p,v,x])if(r.error){if(!D.clients.length)return offline();toast('Erro ao carregar: '+r.error.message);return}
   Object.assign(D,{clients:c.data,deliveries:d.data,payments:p.data,videos:v.data,downloads:x.data});
+  const nt=await sb.from('client_notes').select('*');D.notes={};(nt.data||[]).forEach(r=>D.notes[r.client_id]=r.notes);
   const ac=await sb.rpc('admin_access_list');D.access={};(ac.data||[]).forEach(r=>D.access[r.email]=r);
   const paths=D.videos.map(v=>v.poster_path).filter(Boolean);
   if(paths.length){const {data}=await sb.storage.from('deliveries').createSignedUrls(paths,3600);(data||[]).forEach(r=>{if(r.signedUrl)D.thumbs[r.path]=r.signedUrl})}
@@ -96,16 +101,16 @@ async function load(){
 const money=d=>{const paid=D.payments.filter(p=>p.delivery_id===d.id).reduce((a,p)=>a+p.amount_mt,0);return {paid,total:d.total_amount_mt,bal:Math.max(0,d.total_amount_mt-paid),isPaid:paid>=d.total_amount_mt}};
 function render(){
   const tot=D.deliveries.reduce((a,d)=>{const m=money(d);a.f+=m.total;a.r+=Math.min(m.paid,m.total);a.o+=m.bal;return a},{f:0,r:0,o:0});
-  app.innerHTML='<header class="top"><a class="brandrow" href="admin.html"><img src="media/uvb-mark-foil.svg" width="94" height="36" alt="UVB"><i></i><span>Painel</span></a><div class="who"><span>'+esc(D.email)+'</span><button class="btn ghost sm" id="out" type="button">Sair</button></div></header>'+
+  app.innerHTML='<header class="top"><a class="brandrow" href="admin.html"><img src="media/uvb-mark-foil.svg" width="94" height="36" alt="UVB"><i></i><span>Painel</span></a><div class="who"><span>'+esc(D.email)+'</span><button class="btn ghost sm" id="pw" type="button">Palavra-passe</button><button class="btn ghost sm" id="out" type="button">Sair</button></div></header>'+
   '<main class="page"><div class="top2"><h1>Clientes e entregas</h1><button class="btn" id="newc">Novo cliente</button></div>'+
   '<div class="tot"><div><div class="k">Total facturado</div><div class="v">'+mt(tot.f)+'</div></div><div><div class="k">Recebido</div><div class="v ok">'+mt(tot.r)+'</div></div><div><div class="k">Em aberto</div><div class="v '+(tot.o?'due':'')+'">'+mt(tot.o)+'</div></div></div>'+
   (D.clients.length?D.clients.map(clientCard).join(''):'<div class="empty">Ainda não há clientes. Comece por "Novo cliente".</div>')+'</main>'+footer();
-  $('out').onclick=out;$('newc').onclick=()=>clientForm();sealScroll();
+  $('out').onclick=out;$('pw').onclick=pwForm;$('newc').onclick=()=>clientForm();sealScroll();
   app.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.a,b.dataset.id)));
 }
 function clientCard(c){
   const ds=D.deliveries.filter(d=>d.client_id===c.id);
-  return '<section class="cl"><div class="clh"><div><h2>'+esc(c.full_name)+'</h2><div class="meta">'+(c.email?esc(c.email):'<span class="due">Sem e-mail: o cliente não consegue entrar</span>')+(c.phone?' · '+esc(c.phone):'')+(c.email?(D.access[c.email]?' · <span class="ok">Acesso activo'+(D.access[c.email].last_sign_in_at?' · último acesso '+dt(D.access[c.email].last_sign_in_at):'')+'</span>':' · <span class="due">Sem código de acesso</span>'):'')+'</div></div><div class="acts"><button class="btn sm" data-a="share" data-id="'+c.id+'">Código e partilha</button><a class="btn ghost sm" href="./?as='+c.id+'">Ver como cliente</a><button class="btn ghost sm" data-a="editc" data-id="'+c.id+'">Editar</button><button class="btn sm" data-a="newd" data-id="'+c.id+'">Nova entrega</button></div></div>'+
+  return '<section class="cl"><div class="clh"><div><h2>'+esc(c.full_name)+'</h2><div class="meta">'+(c.email?esc(c.email):'<span class="due">Sem e-mail: o cliente não consegue entrar</span>')+(c.phone?' · '+esc(c.phone):'')+(c.email?(D.access[c.email]&&D.access[c.email].revoked?' · <span class="due">Acesso revogado</span>':D.access[c.email]?' · <span class="ok">Acesso activo'+(D.access[c.email].last_sign_in_at?' · último acesso '+dt(D.access[c.email].last_sign_in_at):'')+'</span>':' · <span class="due">Sem código de acesso</span>'):'')+'</div></div><div class="acts"><button class="btn sm" data-a="share" data-id="'+c.id+'">Código e partilha</button><a class="btn ghost sm" href="./?as='+c.id+'">Ver como cliente</a><button class="btn ghost sm" data-a="editc" data-id="'+c.id+'">Editar</button><button class="btn sm" data-a="newd" data-id="'+c.id+'">Nova entrega</button></div></div>'+
   (ds.length?ds.map(deliveryBlock).join(''):'<p class="muted small" style="margin:14px 0 0">Sem entregas.</p>')+'</section>';
 }
 function deliveryBlock(d){
@@ -129,17 +134,19 @@ function act(a,id){
   if(a==='share')share(D.clients.find(c=>c.id===id));
 }
 /* dialogs */
-function openDlg(html,onSubmit){df.innerHTML=html;dlg.showModal();df.onsubmit=async e=>{e.preventDefault();const b=df.querySelector('[type=submit]');if(b)b.disabled=true;try{await onSubmit(new FormData(df))}finally{if(b)b.disabled=false}};df.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dlg.close())}
+function openDlg(html,onSubmit){html=html.replace(/^<h3>/,'<h3 tabindex="-1" autofocus>');if(busyUp){toast('Aguarde: o vídeo ainda está a ser enviado.');return}if(vf&&dlg.open){vf=null}df.innerHTML=html;if(!dlg.open)dlg.showModal();df.onsubmit=async e=>{e.preventDefault();const b=df.querySelector('[type=submit]');if(b)b.disabled=true;try{await onSubmit(new FormData(df))}finally{if(b)b.disabled=false}};df.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(busyUp){toast('Aguarde: o vídeo ainda está a ser enviado.');return}dlg.close()})}
 const fld=(l,inner)=>'<div class="field"><label>'+l+'</label>'+inner+'</div>';
 const foot=(ok)=>'<div class="foot"><button type="button" class="btn ghost sm" data-close>Cancelar</button><button type="submit" class="btn sm">'+(ok||'Guardar')+'</button></div>';
 function confirmDo(t,s,fn){openDlg('<h3>'+t+'</h3><p class="muted" style="margin:0">'+s+'</p>'+foot('Confirmar'),async()=>{await fn();dlg.close()})}
 function clientForm(c){
   c=c||{};
-  openDlg('<h3>'+(c.id?'Editar cliente':'Novo cliente')+'</h3>'+fld('Nome completo','<input class="input" name="full_name" required value="'+esc(c.full_name||'')+'">')+fld('E-mail (para entrar no portal)','<input class="input" type="email" name="email" value="'+esc(c.email||'')+'">')+fld('Telefone / WhatsApp','<input class="input" name="phone" inputmode="tel" placeholder="+258 8x xxx xxxx" value="'+esc(c.phone||'')+'">')+fld('Notas','<textarea class="input" name="notes">'+esc(c.notes||'')+'</textarea>')+foot()+(c.id?'<button type="button" class="linkbtn" id="delc" style="justify-self:start;color:var(--due)">Apagar cliente e todas as entregas</button>':''),async f=>{
-    const row={full_name:f.get('full_name').trim(),email:(f.get('email')||'').trim().toLowerCase()||null,phone:(f.get('phone')||'').trim()||null,notes:(f.get('notes')||'').trim()||null};
+  openDlg('<h3>'+(c.id?'Editar cliente':'Novo cliente')+'</h3>'+fld('Nome completo','<input class="input" name="full_name" required value="'+esc(c.full_name||'')+'">')+fld('E-mail (para entrar no portal)','<input class="input" type="email" name="email" value="'+esc(c.email||'')+'">')+fld('Telefone / WhatsApp','<input class="input" name="phone" inputmode="tel" placeholder="+258 8x xxx xxxx" value="'+esc(c.phone||'')+'">')+fld('Notas (só a UVB vê)','<textarea class="input" name="notes">'+esc((c.id&&D.notes[c.id])||'')+'</textarea>')+foot()+(c.id?'<button type="button" class="linkbtn" id="delc" style="justify-self:start;color:var(--due)">Apagar cliente e todas as entregas</button>':''),async f=>{
+    const row={full_name:f.get('full_name').trim(),email:(f.get('email')||'').trim().toLowerCase()||null,phone:(f.get('phone')||'').trim()||null};const notes=(f.get('notes')||'').trim()||null;
     if(!row.full_name)return toast('Escreva o nome.');
-    const r=c.id?await sb.from('clients').update(row).eq('id',c.id):await sb.from('clients').insert(row);
+    if(row.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email))return toast('O e-mail não parece válido.');
+    const r=c.id?await sb.from('clients').update(row).eq('id',c.id).select('id').single():await sb.from('clients').insert(row).select('id').single();
     if(r.error)return toast(/duplicate/.test(r.error.message)?'Já existe um cliente com este e-mail.':r.error.message);
+    if(notes||(c.id&&D.notes[c.id])){const n=await sb.from('client_notes').upsert({client_id:r.data.id,notes});if(n.error)toast('Cliente guardado, mas as notas falharam: '+n.error.message)}
     dlg.close();toast('Cliente guardado.');load();
   });
   if(c.id)$('delc').onclick=()=>confirmDo('Apagar '+esc(c.full_name)+'?','Apaga o cliente, as entregas, os pagamentos e os registos dos vídeos. Os ficheiros ficam no armazenamento.',async()=>{const {error}=await sb.from('clients').delete().eq('id',c.id);if(error)return toast(error.message);toast('Cliente apagado.');load()});
@@ -147,7 +154,7 @@ function clientForm(c){
 function deliveryForm(d,clientId){
   d=d||{client_id:clientId,title:'Entrega de vídeos',status:'entregue',delivered_at:today(),total_amount_mt:''};
   openDlg('<h3>'+(d.id?'Editar entrega':'Nova entrega')+'</h3>'+fld('Título','<input class="input" name="title" required value="'+esc(d.title||'')+'">')+fld('Descrição (aparece ao cliente)','<textarea class="input" name="description">'+esc(d.description||'')+'</textarea>')+'<div class="row">'+fld('Valor total (MT)','<input class="input" name="total" inputmode="numeric" required value="'+esc(d.total_amount_mt)+'">')+fld('Estado','<select class="input" name="status"><option value="entregue"'+(d.status==='entregue'?' selected':'')+'>Entregue</option><option value="em_producao"'+(d.status==='em_producao'?' selected':'')+'>Em produção</option></select>')+'</div><div class="row">'+fld('Data do pedido','<input class="input" type="date" name="ordered_at" value="'+esc(d.ordered_at||'')+'">')+fld('Data de entrega','<input class="input" type="date" name="delivered_at" value="'+esc(d.delivered_at||'')+'">')+'</div>'+foot()+(d.id?'<button type="button" class="linkbtn" id="deld" style="justify-self:start;color:var(--due)">Apagar entrega</button>':''),async f=>{
-    const total=parseInt(String(f.get('total')).replace(/\D/g,''),10);if(isNaN(total))return toast('Escreva o valor em meticais.');
+    const total=parseInt(String(f.get('total')).replace(/\D/g,''),10);if(isNaN(total)||total<=0)return toast('Escreva o valor da entrega em meticais (maior que zero).');
     const row={client_id:d.client_id,title:f.get('title').trim()||'Entrega de vídeos',description:(f.get('description')||'').trim()||null,total_amount_mt:total,status:f.get('status'),ordered_at:f.get('ordered_at')||null,delivered_at:f.get('delivered_at')||null};
     const r=d.id?await sb.from('deliveries').update(row).eq('id',d.id):await sb.from('deliveries').insert(row);
     if(r.error)return toast(r.error.message);dlg.close();toast('Entrega guardada.');load();
@@ -173,66 +180,146 @@ function share(c){
   const link=portalURL();const name=String(c.full_name).split(/\s+/)[0];const num=(c.phone||'').replace(/\D/g,'');
   if(!c.email){openDlg('<h3>Falta o e-mail</h3><p class="muted" style="margin:0">Adicione o e-mail de '+esc(name)+' em "Editar" para criar o acesso.</p><div class="foot"><button type="button" class="btn sm" data-close>OK</button></div>',async()=>dlg.close());return}
   const has=!!D.access[c.email];
-  openDlg('<h3>Acesso de '+esc(name)+'</h3><p class="muted" style="margin:0">'+(has?'Este cliente já tem um código. Gerar um novo substitui o anterior.':'Gere um código pessoal e envie-o por WhatsApp. O cliente entra com o e-mail <b>'+esc(c.email)+'</b> e este código.')+'</p><div id="codeBox"></div>'+fld('Link do portal','<div class="copyrow"><input class="input" readonly value="'+esc(link)+'"><button type="button" class="btn ghost sm" id="cp">Copiar</button></div>')+'<div class="foot"><button type="button" class="btn ghost sm" data-close>Fechar</button><button type="submit" class="btn sm">'+(has?'Gerar novo código':'Gerar código')+'</button></div>',async()=>{
+  openDlg('<h3>Acesso de '+esc(name)+'</h3><p class="muted" style="margin:0">'+(has?'Este cliente já tem um código. Gerar um novo substitui o anterior.':'Gere um código pessoal e envie-o por WhatsApp. O cliente entra com o e-mail <b>'+esc(c.email)+'</b> e este código.')+'</p><div id="codeBox"></div>'+fld('Link do portal','<div class="copyrow"><input class="input" readonly value="'+esc(link)+'"><button type="button" class="btn ghost sm" id="cp">Copiar</button></div>')+'<div class="foot">'+(has?'<button type="button" class="linkbtn" id="rv" style="margin-right:auto;color:var(--due)">Revogar acesso</button>':'')+'<button type="button" class="btn ghost sm" data-close>Fechar</button><button type="submit" class="btn sm">'+(has?'Gerar novo código':'Gerar código')+'</button></div>',async()=>{
     const code=newCode();const {error}=await sb.rpc('admin_set_access',{p_email:c.email,p_code:code});
     if(error)return toast('Erro: '+error.message);
     const text='Olá '+name+', os seus vídeos da UVB estão prontos. Aceda em '+link+'\nE-mail: '+c.email+'\nCódigo de acesso: '+code+'\nUVB · Agência Criativa';
     $('codeBox').innerHTML='<div style="margin:6px 0 4px;padding:16px;border:1px solid var(--gold);border-radius:14px;text-align:center;font:400 34px/1 \'Cormorant Garamond\',serif;letter-spacing:.12em">'+code+'</div><p class="hint">Guarde ou envie agora: por segurança, o código só aparece uma vez.</p><div class="foot" style="justify-content:flex-start"><a class="btn sm" target="_blank" rel="noopener" href="'+esc('https://wa.me/'+num+'?text='+encodeURIComponent(text))+'">'+I.wa+'Enviar por WhatsApp</a><button type="button" class="btn ghost sm" id="cpc">Copiar mensagem</button></div>';
     $('cpc').onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('Mensagem copiada.')}catch(_){toast('Copie manualmente.')}};
     df.querySelector('[type=submit]').textContent='Gerar outro código';D.needReload=true;
-    const ac=await sb.rpc('admin_access_list');D.access={};(ac.data||[]).forEach(r=>D.access[r.email]=r);
+    const nt=await sb.from('client_notes').select('*');D.notes={};(nt.data||[]).forEach(r=>D.notes[r.client_id]=r.notes);
+  const ac=await sb.rpc('admin_access_list');D.access={};(ac.data||[]).forEach(r=>D.access[r.email]=r);
   });
   $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast('Link copiado.')}catch(_){toast('Copie o link manualmente.')}};
+  if(has)$('rv').onclick=()=>confirmDo('Revogar o acesso de '+esc(name)+'?','O código deixa de funcionar e o cliente sai de todos os dispositivos. Pode gerar um novo código depois.',async()=>{const {error}=await sb.rpc('admin_revoke_access',{p_email:c.email});if(error)return toast(error.message);toast('Acesso revogado.');load()});
+}
+function pwForm(){
+  openDlg('<h3>A sua palavra-passe</h3><p class="muted small" style="margin:0">Use pelo menos 12 caracteres. Vai usá-la para entrar no painel com o e-mail da empresa.</p>'+fld('Nova palavra-passe','<input class="input" type="password" name="p1" autocomplete="new-password" minlength="12" required>')+fld('Repita a palavra-passe','<input class="input" type="password" name="p2" autocomplete="new-password" minlength="12" required>')+foot('Guardar'),async f=>{
+    const a=f.get('p1')||'',b=f.get('p2')||'';
+    if(a.length<12)return toast('Use pelo menos 12 caracteres.');if(a!==b)return toast('As palavras-passe não são iguais.');
+    const {error}=await sb.auth.updateUser({password:a});if(error)return toast(/reauth|recent/i.test(error.message)?'Por segurança, saia e entre de novo pelo link antes de mudar.':error.message);
+    dlg.close();toast('Palavra-passe guardada. Da próxima vez entre com ela.');
+  });
 }
 /* videos */
-function upload(path,file,onProg){
-  return new Promise(async(res,rej)=>{
-    const {data:{session}}=await sb.auth.getSession();
+const REF=new URL(window.UVB_CONFIG.url).hostname.split('.')[0];
+let busyUp=false;
+function upMsg(status,fallback){return status===413?'Ficheiro demasiado grande (máx. 50 MB).':status===401||status===403?'A sessão expirou ou não tem permissão. Saia e entre de novo.':status===415?'Formato não aceite. Use MP4 ou MOV.':fallback}
+async function upload(path,file,onProg){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)throw new Error('A sessão terminou. Saia e entre de novo.');
+  const type=file.type||(/\.mov$/i.test(file.name||'')?'video/quicktime':/\.jpe?g$/i.test(file.name||'')?'image/jpeg':'video/mp4');
+  if(window.tus&&file.size>2*1024*1024){
+    return new Promise((res,rej)=>{
+      let last=Date.now(),stalls=0,wd=null,over=false;
+      const end=(fn,arg)=>{if(over)return;over=true;clearInterval(wd);fn(arg)};
+      const up=new tus.Upload(file,{
+        endpoint:'https://'+REF+'.storage.supabase.co/storage/v1/upload/resumable',
+        retryDelays:[0,2000,5000,10000,20000,30000],
+        headers:{authorization:'Bearer '+session.access_token,apikey:window.UVB_CONFIG.key,'x-upsert':'true'},
+        uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,chunkSize:6*1024*1024,
+        fingerprint:(f,o)=>Promise.resolve(['uvb',o.metadata.objectName,f.name,f.size,f.lastModified].join('|')),
+        metadata:{bucketName:'deliveries',objectName:path,contentType:type,cacheControl:'3600'},
+        onProgress:(a,t)=>{last=Date.now();onProg&&onProg(t?a/t:0)},
+        onSuccess:()=>end(res),
+        onError:e=>{const st=e&&e.originalResponse&&e.originalResponse.getStatus&&e.originalResponse.getStatus();end(rej,new Error(upMsg(st,'O envio falhou ('+(st||'sem ligação')+'). Verifique a internet e tente de novo.')))}
+      });
+      /* phones can stall silently (network switch, screen lock): restart, then give up with a clear message */
+      wd=setInterval(()=>{if(Date.now()-last<45000)return;last=Date.now();if(++stalls>3){up.abort();end(rej,new Error('O envio parou. Verifique a internet e tente de novo: continua de onde parou.'))}else{up.abort().then(()=>up.start()).catch(()=>{})}},5000);
+      up.findPreviousUploads().then(prev=>{if(prev&&prev.length)up.resumeFromPreviousUpload(prev[0]);up.start()}).catch(()=>up.start());
+    });
+  }
+  return new Promise((res,rej)=>{
     const x=new XMLHttpRequest();x.open('POST',window.UVB_CONFIG.url+'/storage/v1/object/deliveries/'+path.split('/').map(encodeURIComponent).join('/'));
-    x.setRequestHeader('Authorization','Bearer '+session.access_token);x.setRequestHeader('apikey',window.UVB_CONFIG.key);x.setRequestHeader('x-upsert','true');x.setRequestHeader('Content-Type',file.type||'video/mp4');x.setRequestHeader('cache-control','3600');
+    x.setRequestHeader('Authorization','Bearer '+session.access_token);x.setRequestHeader('apikey',window.UVB_CONFIG.key);x.setRequestHeader('x-upsert','true');x.setRequestHeader('Content-Type',type);x.setRequestHeader('cache-control','max-age=3600');
     x.upload.onprogress=e=>{if(e.lengthComputable)onProg&&onProg(e.loaded/e.total)};
-    x.onload=()=>x.status<300?res():rej(new Error(x.status===413?'Ficheiro demasiado grande (máx. 50 MB).':'Falha no envio ('+x.status+'): '+x.responseText.slice(0,120)));
-    x.onerror=()=>rej(new Error('Falha de ligação no envio.'));x.send(file);
+    x.timeout=180000;x.ontimeout=()=>rej(new Error('O envio demorou demasiado. Tente de novo com melhor ligação.'));
+    x.onload=()=>x.status<300?res():rej(new Error(upMsg(x.status,'O envio falhou ('+x.status+').')));
+    x.onerror=()=>rej(new Error('Sem ligação. Verifique a internet e tente de novo.'));x.send(file);
   });
 }
-function meta(file){return new Promise((res,rej)=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;v.playsInline=true;v.src=URL.createObjectURL(file);v.onloadedmetadata=()=>res({v,duration:v.duration,width:v.videoWidth,height:v.videoHeight});v.onerror=()=>rej(new Error('Não foi possível ler o vídeo. Use MP4 (H.264).'))})}
-function grab(v,t){return new Promise((res,rej)=>{const go=()=>{const w=720,h=Math.round(720*v.videoHeight/v.videoWidth)||1280;const c=document.createElement('canvas');c.width=w;c.height=h;try{c.getContext('2d').drawImage(v,0,0,w,h);c.toBlob(b=>b?res(b):rej(new Error('capa')),'image/jpeg',.86)}catch(e){rej(e)}};v.onseeked=go;v.currentTime=Math.min(Math.max(0,t),Math.max(0,(v.duration||1)-.1))})}
+const urls=[];const objURL=f=>{const u=URL.createObjectURL(f);urls.push(u);return u};
+function freeURLs(){while(urls.length){try{URL.revokeObjectURL(urls.pop())}catch(_){}}}
+/* read duration/size without ever blocking the upload (iPhone Safari can be slow to report metadata) */
+function meta(file){return new Promise(res=>{
+  const v=document.createElement('video');v.preload='metadata';v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');
+  let done=false;const fin=()=>{if(done)return;done=true;res({v,duration:isFinite(v.duration)&&v.duration>0?v.duration:null,width:v.videoWidth||null,height:v.videoHeight||null})};
+  v.onloadedmetadata=fin;v.onloadeddata=fin;v.onerror=()=>{if(done)return;done=true;res({v:null,duration:null,width:null,height:null})};
+  setTimeout(fin,8000);v.src=objURL(file);try{v.load()}catch(_){}
+})}
+/* capture a cover frame; refuses black frames and gives up quietly after 8 s */
+function grab(v,t){return new Promise((res,rej)=>{
+  if(!v)return rej(new Error('sem vídeo'));
+  let done=false;const to=setTimeout(()=>{if(!done){done=true;rej(new Error('capa'))}},8000);
+  const fail=e=>{if(done)return;done=true;clearTimeout(to);rej(e||new Error('capa'))};
+  const go=()=>{if(done)return;if(!v.videoWidth||v.readyState<2)return fail();
+    try{const w=720,h=Math.round(720*v.videoHeight/v.videoWidth)||1280;const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(v,0,0,w,h);c.toBlob(b=>{if(done)return;done=true;clearTimeout(to);b?res(b):rej(new Error('capa'))},'image/jpeg',.86)}catch(e){fail(e)}};
+  const seek=()=>{const dur=isFinite(v.duration)&&v.duration>0?v.duration:2;const target=Math.min(Math.max(0.1,isFinite(t)?t:0),Math.max(0.1,dur-.1));
+    v.onseeked=go;if(Math.abs(v.currentTime-target)<0.01&&v.readyState>=2)go();else{try{v.currentTime=target}catch(e){fail(e)}}};
+  if(v.readyState>=1)seek();else v.addEventListener('loadedmetadata',seek,{once:true});
+})}
+async function wake(){try{return navigator.wakeLock?await navigator.wakeLock.request('screen'):null}catch(_){return null}}
+const okVideo=x=>/^video\/(mp4|quicktime)$/.test(x.type)||/\.(mp4|mov)$/i.test(x.name||'');
+const extOf=x=>/quicktime/.test(x.type)||/\.mov$/i.test(x.name||'')?'mov':'mp4';
+let vf=null; /* the video dialog that is open: {vd,created,saved} */
 function videoForm(vd,deliveryId){
-  const isNew=!vd;vd=vd||{delivery_id:deliveryId,title:'',subtitle:'',sort_order:D.videos.filter(v=>v.delivery_id===deliveryId).length+1};
-  openDlg('<h3>'+(isNew?'Adicionar vídeo':'Editar vídeo')+'</h3>'+fld('Título','<input class="input" name="title" required value="'+esc(vd.title)+'">')+'<div class="row">'+fld('Subtítulo / categoria','<input class="input" name="subtitle" placeholder="Reel · Evento" value="'+esc(vd.subtitle||'')+'">')+fld('Ordem','<input class="input" name="sort_order" inputmode="numeric" value="'+esc(vd.sort_order)+'">')+'</div>'+
-  fld('Ficheiro final (MP4, até 50 MB)'+(vd.final_path?' · já carregado':''),'<input class="input" style="padding-top:12px" type="file" name="final" accept="video/mp4,video/quicktime">')+
-  '<div class="capa" id="capaBox" hidden><video id="cv" muted playsinline></video><div>'+fld('Escolher capa','<input type="range" id="ct" min="0" max="1000" value="80">')+'<p class="hint">Arraste para escolher o momento da capa.</p></div></div>'+
-  fld('Pré-visualização com marca d\'água (opcional, para clientes com saldo)'+(vd.preview_path?' · já carregada':''),'<input class="input" style="padding-top:12px" type="file" name="preview" accept="video/mp4,video/quicktime">')+
-  '<div class="prog" id="pg" hidden><i></i></div><p class="hint" id="pgt"></p>'+foot(isNew?'Adicionar':'Guardar')+(isNew?'':'<button type="button" class="linkbtn" id="delv" style="justify-self:start;color:var(--due)">Apagar vídeo</button>'),async f=>{
+  const isNew=!vd;vd=vd?Object.assign({},vd):{delivery_id:deliveryId,title:'',subtitle:'',sort_order:D.videos.filter(v=>v.delivery_id===deliveryId).length+1};
+  const st=vf={vd,created:false,saved:false};
+  openDlg('<h3 tabindex="-1" autofocus>'+(isNew?'Adicionar vídeo':'Editar vídeo')+'</h3>'+fld('Título','<input class="input" name="title" required value="'+esc(vd.title)+'">')+'<div class="row">'+fld('Subtítulo / categoria','<input class="input" name="subtitle" placeholder="Reel · Evento" value="'+esc(vd.subtitle||'')+'">')+fld('Ordem','<input class="input" name="sort_order" inputmode="numeric" value="'+esc(vd.sort_order)+'">')+'</div>'+
+  fld('Ficheiro final (MP4 ou MOV, até 50 MB)'+(vd.final_path?' · já carregado':''),'<input class="input" style="padding-top:12px" type="file" name="final" accept="video/mp4,video/quicktime,.mp4,.mov">')+
+  '<p class="hint">No iPhone, escolha o vídeo em "Escolher ficheiro" (Ficheiros) para enviar a qualidade original. Para tocar em todos os telemóveis, exporte em MP4 (H.264).</p>'+
+  '<div class="capa" id="capaBox" hidden><video id="cv" muted playsinline preload="auto"></video><div>'+fld('Escolher capa','<input type="range" id="ct" min="0" max="1000" value="80">')+'<p class="hint">Arraste para escolher o momento da capa.</p></div></div>'+
+  fld('Pré-visualização com marca d\'água (opcional, para clientes com saldo)'+(vd.preview_path?' · já carregada':''),'<input class="input" style="padding-top:12px" type="file" name="preview" accept="video/mp4,video/quicktime,.mp4,.mov">')+
+  '<div class="prog" id="pg" hidden><i></i></div><p class="hint" id="pgt" aria-live="polite"></p>'+foot(isNew?'Adicionar':'Guardar')+(isNew?'':'<button type="button" class="linkbtn" id="delv" style="justify-self:start;color:var(--due)">Apagar vídeo</button>'),async f=>{
     const title=f.get('title').trim();if(!title)return toast('Escreva o título.');
-    const fin=f.get('final'),pre=f.get('preview');const hasFin=fin&&fin.size,hasPre=pre&&pre.size;
-    if(isNew&&!hasFin)return toast('Escolha o ficheiro final.');
-    for(const x of [hasFin&&fin,hasPre&&pre])if(x&&x.size>52428800)return toast('"'+x.name+'" tem mais de 50 MB. Exporte com menos qualidade ou divida.');
+    const fin=f.get('final'),pre=f.get('preview');const hasFin=!!(fin&&fin.size),hasPre=!!(pre&&pre.size);
+    if(!vd.final_path&&!hasFin)return toast('Escolha o ficheiro final.');
+    for(const x of [hasFin&&fin,hasPre&&pre]){if(!x)continue;if(!okVideo(x))return toast('"'+x.name+'": use MP4 ou MOV.');if(x.size>52428800)return toast('"'+x.name+'" tem mais de 50 MB. Exporte em 1080p ou com menos qualidade.')}
     const row={delivery_id:vd.delivery_id,title,subtitle:(f.get('subtitle')||'').trim()||null,sort_order:parseInt(f.get('sort_order'),10)||1};
-    let id=vd.id;
-    if(isNew){const r=await sb.from('videos').insert(row).select('id').single();if(r.error)return toast(r.error.message);id=r.data.id}
-    const base=vd.delivery_id+'/'+id+'/',pg=$('pg'),pgi=pg.querySelector('i'),pgt=$('pgt');
+    if(!vd.id){const r=await sb.from('videos').insert(row).select('id').single();if(r.error)return toast(r.error.message);vd.id=r.data.id;st.created=true}
+    const id=vd.id,base=vd.delivery_id+'/'+id+'/',pg=$('pg'),pgi=pg.querySelector('i'),pgt=$('pgt');
+    const setP=(p,t)=>{pg.hidden=false;pgi.style.width=Math.round(p*100)+'%';pgt.textContent=t+' '+Math.round(p*100)+'% · não feche esta página'};
+    busyUp=true;const lockScreen=await wake();
     try{
       if(hasFin){
-        pg.hidden=false;pgt.textContent='A enviar o vídeo final…';
-        const mtd=await meta(fin);await upload(base+'final.mp4',fin,p=>{pgi.style.width=Math.round(p*100)+'%';pgt.textContent='A enviar o vídeo final… '+Math.round(p*100)+'%'});
-        Object.assign(row,{final_path:base+'final.mp4',duration_seconds:Math.round(mtd.duration*100)/100,width:mtd.width,height:mtd.height,file_size_bytes:fin.size});
-        pgt.textContent='A criar a capa…';const t=($('ct').value/1000)*(capV?capV.duration:mtd.duration)||1.5;
-        const blob=await grab(capV||mtd.v,capV?t:Math.min(1.5,mtd.duration/2));await upload(base+'poster.jpg',new File([blob],'poster.jpg',{type:'image/jpeg'}));row.poster_path=base+'poster.jpg';
-      }else if(capV&&capDirty){pgt.textContent='A actualizar a capa…';const blob=await grab(capV,($('ct').value/1000)*capV.duration);await upload(base+'poster.jpg',new File([blob],'poster.jpg',{type:'image/jpeg'}));row.poster_path=base+'poster.jpg'}
-      if(hasPre){pg.hidden=false;pgi.style.width='0';await upload(base+'preview.mp4',pre,p=>{pgi.style.width=Math.round(p*100)+'%';pgt.textContent='A enviar a pré-visualização… '+Math.round(p*100)+'%'});row.preview_path=base+'preview.mp4'}
+        setP(0,'A preparar o vídeo…');
+        const mtd=await meta(fin);const fpath=base+'final.'+extOf(fin);
+        await upload(fpath,fin,p=>setP(p,'A enviar o vídeo final…'));
+        if(vd.final_path&&vd.final_path!==fpath)sb.storage.from('deliveries').remove([vd.final_path]).catch(()=>{});
+        Object.assign(row,{final_path:fpath,file_size_bytes:fin.size});vd.final_path=fpath;
+        if(mtd.duration)row.duration_seconds=Math.round(mtd.duration*100)/100;
+        if(mtd.width&&mtd.height){row.width=mtd.width;row.height=mtd.height}
+        const r1=await sb.from('videos').update(row).eq('id',id);if(r1.error)throw r1.error;
+        pgt.textContent='A criar a capa…';
+        try{const src=capV&&capV.videoWidth?capV:mtd.v;const d=src&&isFinite(src.duration)?src.duration:(mtd.duration||3);const t=capDirty?(ct.value/1000)*d:Math.min(1.5,d/2);
+          const blob=await grab(src,t);await upload(base+'poster.jpg',new File([blob],'poster.jpg',{type:'image/jpeg'}));row.poster_path=base+'poster.jpg'}
+        catch(_){toast('Vídeo enviado. A capa automática falhou: abra "Editar vídeo" e escolha a capa com a barra.')}
+      }else if(capV&&capDirty&&isFinite(capV.duration)){
+        pgt.textContent='A actualizar a capa…';
+        try{const blob=await grab(capV,(ct.value/1000)*capV.duration);await upload(base+'poster.jpg',new File([blob],'poster.jpg',{type:'image/jpeg'}));row.poster_path=base+'poster.jpg'}
+        catch(_){toast('Não foi possível actualizar a capa. O resto foi guardado.')}
+      }
+      if(hasPre){const pp=base+'preview.'+extOf(pre);await upload(pp,pre,p=>setP(p,'A enviar a pré-visualização…'));row.preview_path=pp}
       const r=await sb.from('videos').update(row).eq('id',id);if(r.error)throw r.error;
-      dlg.close();toast('Vídeo guardado.');load();
-    }catch(e){pgt.textContent='';toast(e.message||'Erro no envio.');if(isNew&&!hasFin)await sb.from('videos').delete().eq('id',id)}
+      st.saved=true;busyUp=false;dlg.close();toast('Vídeo guardado.');load();
+    }catch(e){
+      pgt.textContent='';toast((e&&e.message)||'Erro no envio. Tente de novo: o envio continua de onde parou.');
+    }finally{busyUp=false;try{lockScreen&&lockScreen.release()}catch(_){}}
   });
-  let capV=null,capDirty=false;const box=$('capaBox'),cv=$('cv'),ct=$('ct');
-  const showCapa=src=>{box.hidden=false;cv.crossOrigin='anonymous';cv.src=src;capV=cv;cv.onloadedmetadata=()=>{cv.currentTime=(ct.value/1000)*cv.duration}};
-  ct.oninput=()=>{capDirty=true;if(cv.duration)cv.currentTime=(ct.value/1000)*cv.duration};
-  df.querySelector('[name=final]').onchange=e=>{const fl=e.target.files[0];if(fl){capDirty=true;showCapa(URL.createObjectURL(fl))}};
-  if(!isNew&&vd.final_path)sb.storage.from('deliveries').createSignedUrl(vd.final_path,3600).then(r=>{if(r.data)showCapa(r.data.signedUrl)});
+  let capV=null,capDirty=false,picked=false;const box=$('capaBox'),cv=$('cv'),ct=$('ct');
+  const showCapa=(src,remote)=>{box.hidden=false;if(remote)cv.crossOrigin='anonymous';else cv.removeAttribute('crossorigin');cv.src=src;capV=cv;cv.onloadedmetadata=()=>{try{if(isFinite(cv.duration))cv.currentTime=(ct.value/1000)*cv.duration}catch(_){}};try{cv.load()}catch(_){}};
+  ct.oninput=()=>{capDirty=true;try{if(isFinite(cv.duration))cv.currentTime=(ct.value/1000)*cv.duration}catch(_){}};
+  df.querySelector('[name=final]').onchange=e=>{const fl=e.target.files[0];if(!fl)return;if(!okVideo(fl)){toast('Use MP4 ou MOV.');e.target.value='';return}if(fl.size>52428800)toast('Atenção: este ficheiro tem mais de 50 MB e não vai ser aceite.');picked=true;capDirty=true;showCapa(objURL(fl),false)};
+  if(!isNew&&vd.final_path)sb.storage.from('deliveries').createSignedUrl(vd.final_path,3600).then(r=>{if(r.data&&!picked&&vf===st)showCapa(r.data.signedUrl,true)}).catch(()=>{});
   if(!isNew)$('delv').onclick=()=>confirmDo('Apagar "'+esc(vd.title)+'"?','Apaga o vídeo, a capa e a pré-visualização do armazenamento.',async()=>{const ps=[vd.final_path,vd.preview_path,vd.poster_path].filter(Boolean);if(ps.length)await sb.storage.from('deliveries').remove(ps);const {error}=await sb.from('videos').delete().eq('id',vd.id);if(error)return toast(error.message);toast('Vídeo apagado.');load()});
 }
-dlg.addEventListener('close',()=>{if(D.needReload){D.needReload=false;load()}});
+dlg.addEventListener('close',()=>{
+  if(busyUp){try{dlg.showModal()}catch(_){}toast('Aguarde: o vídeo ainda está a ser enviado.');return}
+  if(vf){const st=vf;vf=null;freeURLs();if(st.created&&!st.saved&&!st.vd.final_path)sb.from('videos').delete().eq('id',st.vd.id).then(()=>{});if(st.created||st.saved)D.needReload=true}
+  if(D.needReload){D.needReload=false;load()}
+});
+dlg.addEventListener('cancel',e=>{if(busyUp){e.preventDefault();toast('Aguarde: o vídeo ainda está a ser enviado.')}});
+addEventListener('beforeunload',e=>{if(busyUp){e.preventDefault();e.returnValue=''}});
 start();
 }
 </script>

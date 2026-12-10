@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UVB · Portal do Cliente</title>
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#1E1614">
 <link rel="icon" href="media/favicon.png"><link rel="apple-touch-icon" href="media/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,7 +76,7 @@
 .adminbar{background:var(--gold);color:var(--esp);font-size:13px;text-align:center;padding:8px 16px}
 .adminbar a{font-weight:600}
 /* player */
-dialog#pl{border:0;padding:0;background:transparent;color:#F5EFE8;max-width:none;max-height:none;width:100vw;height:100dvh;margin:0}
+dialog#pl{border:0;padding:0;background:transparent;color:#F5EFE8;max-width:none;max-height:none;width:100vw;height:100vh;height:100dvh;margin:0}
 dialog#pl::backdrop{background:rgba(14,10,9,.95);backdrop-filter:blur(10px)}
 .pl{display:grid;grid-template-columns:minmax(0,auto) minmax(0,360px);gap:36px;justify-content:center;align-items:center;height:100%;padding:24px}
 .stage{position:relative;height:min(86dvh,calc((100vw - 48px)*16/9));aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 40px 90px -30px rgba(0,0,0,.8);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -83,14 +84,15 @@ dialog#pl::backdrop{background:rgba(14,10,9,.95);backdrop-filter:blur(10px)}
 .stage.prot video{pointer-events:none}
 .wm{position:absolute;inset:-50%;pointer-events:none;background-repeat:repeat;opacity:.5;animation:drift 26s linear infinite}
 @keyframes drift{to{transform:translate(180px,120px)}}
-.wtag{position:absolute;pointer-events:none;font:500 12px Montserrat,sans-serif;color:rgba(255,238,176,.92);background:rgba(20,15,14,.45);padding:5px 10px;border-radius:999px;transition:left 1.2s ease,top 1.2s ease;white-space:nowrap}
+.wtag{position:absolute;pointer-events:none;font:500 12px Montserrat,sans-serif;color:rgba(255,238,176,.92);background:rgba(20,15,14,.45);padding:5px 10px;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;border-radius:999px;transition:left 1.2s ease,top 1.2s ease;white-space:nowrap}
 .cover{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:rgba(20,15,14,.92);backdrop-filter:blur(30px)}
 .cover.on{display:grid}
 .ctl{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;row-gap:2px;align-items:center;gap:8px;padding:14px;background:linear-gradient(transparent,rgba(12,9,8,.88));transition:opacity .4s}
-.stage.idle .ctl{opacity:0}
+.stage.idle .ctl{opacity:0;pointer-events:none}
+.stage:fullscreen video{object-fit:contain}
 .ctl button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,238,176,.4);background:rgba(30,22,20,.6);display:grid;place-items:center;cursor:pointer;flex:none}
 .ctl input{order:-1;flex:1 1 100%;accent-color:var(--gold);height:30px;margin:0}
-.ctl span{font-size:12px;white-space:nowrap;margin-right:auto}
+.ctl span{font-size:12px;white-space:nowrap;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;margin-right:0}
 .side .k{font-size:13px;color:var(--stone);margin:0 0 6px}
 .side h3{font-size:clamp(34px,4vw,46px)}
 .side .m{font-size:13px;color:var(--stone);margin:10px 0 22px}
@@ -136,13 +138,13 @@ dialog#pl::backdrop{background:rgba(14,10,9,.95);backdrop-filter:blur(10px)}
 {
 const {sb,$,esc,mt,dt,dur,mb,wa,I,ADMIN_EMAIL,reduce,toast,effects,reveal,footer,sealScroll,loginView}=window.UVB;
 const app=$('app');
-let S={email:'',admin:false,client:null,deliveries:[],payments:[],videos:[],posters:{},sel:null};
+let S={email:'',uid:'',admin:false,client:null,deliveries:[],payments:[],videos:[],posters:{},play:{},dl:{},signedAt:0,sel:null};
 effects();
 
 async function start(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){loginView(app,{onIn:start});return}
-  S.email=(session.user.email||'').toLowerCase();
+  S.email=(session.user.email||'').toLowerCase();S.uid=session.user.id;
   app.innerHTML='<div class="loading"><div class="spin" aria-label="A carregar"></div></div>';
   try{await load()}catch(e){app.innerHTML='<div class="empty"><div><h2>Não foi possível abrir o arquivo</h2><p class="muted">Verifique a ligação e tente de novo.</p><button class="btn" onclick="location.reload()">Tentar de novo</button></div></div>';return}
 }
@@ -151,7 +153,7 @@ async function load(){
   S.admin=!!(ad.data);
   const as=new URLSearchParams(location.search).get('as');
   let q=sb.from('clients').select('*');
-  q=(S.admin&&as)?q.eq('id',as):q.eq('email',S.email);
+  q=(S.admin&&as)?q.eq('id',as):q.eq('user_id',S.uid);
   const {data:cl,error}=await q.maybeSingle();if(error)throw error;
   if(!cl){
     if(S.admin){location.href='admin.html';return}
@@ -165,11 +167,23 @@ async function load(){
   const [p,v]=await Promise.all([sb.from('payments').select('*').in('delivery_id',ids).order('paid_at'),sb.from('videos').select('*').in('delivery_id',ids).order('sort_order').order('created_at')]);
   if(p.error)throw p.error;if(v.error)throw v.error;
   S.payments=p.data||[];S.videos=v.data||[];
-  const paths=S.videos.map(x=>x.poster_path).filter(Boolean);
-  if(paths.length){const {data}=await sb.storage.from('deliveries').createSignedUrls(paths,3600);(data||[]).forEach(r=>{if(r.signedUrl)S.posters[r.path]=r.signedUrl})}
+  const paidD=new Set(S.deliveries.filter(d=>money(d).isPaid).map(d=>d.id));
+  const posters=S.videos.map(x=>x.poster_path).filter(Boolean);
+  const plays=S.videos.map(x=>paidD.has(x.delivery_id)?x.final_path:x.preview_path).filter(Boolean);
+  const P={},PL={},D={};
+  const sign=async(list,secs)=>{if(!list.length)return [];const {data,error}=await sb.storage.from('deliveries').createSignedUrls([...new Set(list)],secs);if(error)throw error;return data||[]};
+  const [ps,pl]=await Promise.all([sign(posters,7200),sign(plays,7200)]);
+  ps.forEach(r=>{if(r.signedUrl)P[r.path]=r.signedUrl});pl.forEach(r=>{if(r.signedUrl)PL[r.path]=r.signedUrl});
+  /* download links: a plain playable link on iPhone/iPad (open, Partilhar, Guardar vídeo), a real file download elsewhere */
+  await Promise.all(S.videos.filter(x=>paidD.has(x.delivery_id)&&x.final_path).map(async x=>{
+    if(IOS){D[x.id]=PL[x.final_path];return}
+    const {data}=await sb.storage.from('deliveries').createSignedUrl(x.final_path,7200,{download:fileName(x)});if(data)D[x.id]=data.signedUrl}));
+  S.posters=P;S.play=PL;S.dl=D;S.signedAt=Date.now();
   S.sel=S.sel&&S.deliveries.find(d=>d.id===S.sel)?S.sel:S.deliveries[0].id;
   render();
 }
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const fileName=V=>(S.client.full_name+' - '+V.title+' - UVB.'+(/\.mov$/i.test(V.final_path||'')?'mov':'mp4')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|]/g,'');
 function money(d){const pays=S.payments.filter(p=>p.delivery_id===d.id);const paid=pays.reduce((a,p)=>a+p.amount_mt,0);const total=d.total_amount_mt;const isPaid=paid>=total;let when=null,c=0;for(const p of pays){c+=p.amount_mt;if(c>=total){when=p.paid_at;break}}return {pays,paid,total,bal:Math.max(0,total-paid),isPaid,when,pct:total?Math.min(100,Math.round(paid/total*100)):100}}
 const first=n=>String(n||'').trim().split(/\s+/)[0];
 function header(){return (S.admin?'<div class="adminbar">A ver como cliente: '+esc(S.client.full_name)+' · <a href="admin.html">Voltar ao painel</a></div>':'')+'<header class="top"><a class="brandrow" href="./"><img src="media/uvb-mark-foil.svg" width="94" height="36" alt="UVB"><i></i><span>Portal do Cliente</span></a><div class="who"><span>'+esc(S.client?S.client.full_name:S.email)+'</span><button class="btn ghost sm" id="out" type="button">Sair</button></div></header>'}
@@ -233,37 +247,37 @@ function ui(){$('pp').innerHTML=v.paused?I.play:I.pause;$('pp').setAttribute('ar
 function wake(){stage.classList.remove('idle');clearTimeout(idleT);if(!v.paused)idleT=setTimeout(()=>stage.classList.add('idle'),2500)}
 const fmtT=s=>{s=Math.floor(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function wmPattern(name){const t=(name.toUpperCase()+' · PRÉ-VISUALIZAÇÃO UVB').replace(/[&<>"']/g,'');return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="380" height="210"><text x="0" y="115" transform="rotate(-24 190 105)" font-family="Montserrat,sans-serif" font-size="15" font-weight="500" letter-spacing="2" fill="rgba(255,238,176,0.55)">'+t+'</text></svg>')+'")'}
-function moveTag(){wtag.style.left=(8+Math.random()*48)+'%';wtag.style.top=(8+Math.random()*70)+'%'}
-async function openVid(id){
+function moveTag(){wtag.style.left=(4+Math.random()*30)+'%';wtag.style.top=(8+Math.random()*70)+'%'}
+let opening=false;
+function openVid(id){
+  if(opening)return;opening=true;setTimeout(()=>opening=false,600);
+  if(Date.now()-S.signedAt>100*60000){toast('A actualizar a ligação…');reloadSoon();return}
   const V=S.videos.find(x=>x.id===id),d=S.deliveries.find(x=>x.id===V.delivery_id),m=money(d),C=S.client;cur=V;prot=!m.isPaid;
-  const path=m.isPaid?V.final_path:V.preview_path;
-  const {data,error}=await sb.storage.from('deliveries').createSignedUrl(path,7200);
-  if(error||!data){toast('Não foi possível abrir o vídeo. Tente de novo.');return}
-  v.poster=V.poster_path&&S.posters[V.poster_path]||'';v.src=data.signedUrl;$('seek').value=0;$('tm').textContent='0:00'+(V.duration_seconds?' / '+dur(V.duration_seconds):'');
+  const path=m.isPaid?V.final_path:V.preview_path,src=path&&S.play[path];
+  if(!src){toast('Não foi possível abrir o vídeo. Tente de novo.');return}
+  v.poster=V.poster_path&&S.posters[V.poster_path]||'';v.src=src;$('seek').value=0;$('tm').textContent='0:00'+(V.duration_seconds?' / '+dur(V.duration_seconds):'');
   stage.classList.toggle('prot',prot);wm.hidden=!prot;wtag.hidden=!prot;cover.classList.remove('on');
-  if(prot){v.setAttribute('controlslist','nodownload noplaybackrate noremoteplayback');v.disablePictureInPicture=true;wm.style.backgroundImage=wmPattern(C.full_name);wtag.textContent=C.full_name+' · pré-visualização';moveTag();clearInterval(tagT);tagT=setInterval(moveTag,4000)}else{clearInterval(tagT)}
+  if(prot){v.setAttribute('controlslist','nodownload noplaybackrate noremoteplayback');v.disablePictureInPicture=true;wm.style.backgroundImage=wmPattern(C.full_name);wtag.textContent=C.full_name+' · pré-visualização';moveTag();clearInterval(tagT);tagT=setInterval(moveTag,4000)}
+  else{clearInterval(tagT);v.removeAttribute('controlslist');v.disablePictureInPicture=false}
+  $('fsb').hidden=prot&&!document.fullscreenEnabled;
   $('vk').textContent=V.subtitle||'Vídeo';$('vt').textContent=V.title;
-  $('vm').textContent=[d.delivered_at?'Entregue a '+dt(d.delivered_at):'',V.height>V.width?'Vertical 9:16':'', V.width?V.width+'×'+V.height:'','MP4',V.duration_seconds?dur(V.duration_seconds):'',m.isPaid&&V.file_size_bytes?mb(V.file_size_bytes):''].filter(Boolean).join(' · ');
-  $('vact').innerHTML=(m.isPaid?'<button class="btn" type="button" id="dlb">'+I.dl+'Descarregar versão final</button>':'<button class="btn" type="button" disabled>'+I.lock+'Descarregar versão final</button>')+
+  $('vm').textContent=[d.delivered_at?'Entregue a '+dt(d.delivered_at):'',V.height>V.width?'Vertical 9:16':'', V.width?V.width+'×'+V.height:'',/\.mov$/i.test(V.final_path||'')?'MOV':'MP4',V.duration_seconds?dur(V.duration_seconds):'',m.isPaid&&V.file_size_bytes?mb(V.file_size_bytes):''].filter(Boolean).join(' · ');
+  const dl=m.isPaid&&S.dl[V.id];
+  $('vact').innerHTML=(m.isPaid?(dl?'<a class="btn" id="dlb" href="'+esc(dl)+'"'+(IOS?' target="_blank" rel="noopener"':' download="'+esc(fileName(V))+'"')+'>'+I.dl+(IOS?'Abrir para guardar':'Descarregar versão final')+'</a>':'<button class="btn" type="button" disabled>'+I.dl+'Em preparação</button>'):'<button class="btn" type="button" disabled>'+I.lock+'Descarregar versão final</button>')+
     '<a class="btn ghost" target="_blank" rel="noopener" href="'+wa('Olá UVB, sou '+C.full_name+'. Gostaria de pedir uma alteração no vídeo "'+V.title+'": ')+'">'+I.pen+'Pedir alteração</a>'+
     (m.isPaid?'':'<div class="lock">'+I.lock+'<span>A versão final fica disponível depois de liquidar o saldo de '+mt(m.bal)+'.</span></div>');
-  $('msg').textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)&&m.isPaid?'No iPhone: abre o vídeo, toque em Partilhar e depois em "Guardar vídeo".':'';
-  if(m.isPaid)$('dlb').addEventListener('click',()=>download(V));
-  if(!$('pl').open)$('pl').showModal();ui();v.play().catch(()=>{});wake();
+  $('msg').textContent=m.isPaid&&IOS?'No iPhone: toque em "Abrir para guardar", depois em Partilhar e em "Guardar vídeo" para o ter nas Fotos.':'';
+  if(dl)$('dlb').addEventListener('click',()=>{sb.from('download_events').insert({video_id:V.id,email:S.email}).then(()=>{});if(!IOS)$('msg').textContent='O download começou. Procure em Transferências.'});
+  if(!$('pl').open)$('pl').showModal();ui();
+  const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{ui()});wake();
 }
-async function download(V){
-  const msg=$('msg');msg.textContent='A preparar o ficheiro…';
-  const name=(S.client.full_name+' - '+V.title+' - UVB.mp4').replace(/[\\/:*?"<>|]/g,'');
-  const {data,error}=await sb.storage.from('deliveries').createSignedUrl(V.final_path,300,{download:name});
-  if(error||!data){msg.textContent='Não foi possível descarregar agora. Tente de novo.';return}
-  sb.from('download_events').insert({video_id:V.id,email:S.email}).then(()=>{});
-  msg.textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)?'No iPhone: abre o vídeo, toque em Partilhar e depois em "Guardar vídeo".':'O download começou.';
-  const a=document.createElement('a');a.href=data.signedUrl;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
-}
+let reloadT=null;function reloadSoon(){clearTimeout(reloadT);reloadT=setTimeout(()=>load().catch(()=>toast('Sem ligação. Tente de novo.')),50)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.client&&Date.now()-S.signedAt>50*60000&&!$('pl').open)reloadSoon()});
+v.addEventListener('error',()=>{if(!v.getAttribute('src'))return;$('msg').textContent='Este aparelho não consegue reproduzir este vídeo. Tente noutro navegador ou fale com a UVB.'});
 $('pp').addEventListener('click',e=>{e.stopPropagation();v.paused?v.play().catch(()=>{}):v.pause()});
 $('mu').addEventListener('click',e=>{e.stopPropagation();v.muted=!v.muted;ui()});
-$('fsb').addEventListener('click',e=>{e.stopPropagation();try{if(!stage.requestFullscreen&&v.webkitEnterFullscreen)v.webkitEnterFullscreen();else (document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen()).catch(()=>{try{v.webkitEnterFullscreen()}catch(_){}})}catch(_){}});
-stage.addEventListener('click',e=>{if(e.target.closest('.ctl'))return;if(cover.classList.contains('on')){cover.classList.remove('on');return}v.paused?v.play().catch(()=>{}):v.pause();wake()});
+$('fsb').addEventListener('click',e=>{e.stopPropagation();try{if(document.fullscreenEnabled){document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen().catch(()=>{})}else if(v.webkitEnterFullscreen&&!prot)v.webkitEnterFullscreen()}catch(_){}});
+stage.addEventListener('click',e=>{if(stage.classList.contains('idle')){wake();return}if(e.target.closest('.ctl'))return;if(cover.classList.contains('on')){cover.classList.remove('on');return}v.paused?v.play().catch(()=>{}):v.pause();wake()});
 stage.addEventListener('pointermove',wake);
 stage.addEventListener('contextmenu',e=>{if(prot)e.preventDefault()});stage.addEventListener('dragstart',e=>{if(prot)e.preventDefault()});
 v.addEventListener('play',()=>{ui();wake()});v.addEventListener('pause',()=>{ui();wake()});v.addEventListener('volumechange',ui);

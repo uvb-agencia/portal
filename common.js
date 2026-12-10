@@ -59,45 +59,54 @@ function reveal(root){(root||document).querySelectorAll('.reveal,.vid,.hair').fo
 
 /* ── footer ── */
 function footer(){return '<footer class="band dark foot"><div class="c"><div class="seal2" role="img" aria-label="Selo UVB"><img class="sealring" src="media/seal-ring.svg" width="160" height="160" alt=""><img src="media/seal-core.svg" width="160" height="160" alt=""></div><div><div class="fn">UVB · Agência Criativa</div><div class="small muted">Maputo · Moçambique</div></div></div><div class="ct"><span>WhatsApp <a href="https://wa.me/'+WA+'" target="_blank" rel="noopener">+258 87 484 8438</a></span><span>E-mail <a href="mailto:'+ADMIN_EMAIL+'">'+ADMIN_EMAIL+'</a></span><span>Instagram <a href="https://www.instagram.com/unique_vibrational_blueprint_/" target="_blank" rel="noopener">@unique_vibrational_blueprint_</a></span></div></footer>'}
-function sealScroll(){if(reduce)return;const go=()=>{const h=document.documentElement.scrollHeight-innerHeight;document.querySelectorAll('.sealring').forEach(el=>el.style.transform='rotate('+((scrollY/Math.max(1,h))*90)+'deg)')};addEventListener('scroll',()=>requestAnimationFrame(go),{passive:true});go()}
+function sealScroll(){if(reduce)return;if(sealScroll.on){requestAnimationFrame(()=>sealScroll.go&&sealScroll.go());return}sealScroll.on=1;const go=()=>{const h=document.documentElement.scrollHeight-innerHeight;document.querySelectorAll('.sealring').forEach(el=>el.style.transform='rotate('+((scrollY/Math.max(1,h))*90)+'deg)')};sealScroll.go=go;addEventListener('scroll',()=>requestAnimationFrame(go),{passive:true});go()}
 
 /* ── login ──
    client: e-mail + personal access code (generated in the admin panel)
-   admin:  a sign-in link sent to the company e-mail */
-const normCode=c=>{c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.startsWith('UVB'))c=c.slice(3);return 'UVB-'+c};
+   admin:  e-mail + own password (or, as a backup, a sign-in link sent to the company e-mail) */
+const isClientCode=c=>/^\s*(uvb[\s-]*)?([ACDEFGHJKMNPQRTUVWXY34679][\s-]*){6,10}\s*$/i.test(c);
+const normCode=c=>{c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.startsWith('UVB'))c=c.slice(3);return 'UVB-'+(c.length===10?c.slice(0,5)+'-'+c.slice(5):c)};
 function loginView(mount,opts){
   opts=opts||{};const admin=opts.mode==='admin';
   mount.innerHTML='<div class="login"><div class="l"><img class="logo" src="media/uvb-logo-foil.svg" width="300" height="174" alt="UVB · Unique Vibrational Blueprint · Agência Criativa"><img class="wax" id="lwax" src="media/wax.webp" width="120" height="120" alt=""></div><div class="r"><form id="lf" novalidate class="reveal"><h1><span class="rv"><span>'+(opts.title||'O seu <em>arquivo</em> privado')+'</span></span></h1><p class="lead">'+(opts.lead||'Os vídeos que criámos para si, guardados num só lugar. Entre com o seu e-mail e o código de acesso que a UVB lhe enviou.')+'</p>'+
-  '<div id="s1"><div class="field"><label for="em">E-mail</label><input class="input" id="em" type="email" inputmode="email" autocomplete="'+(admin?'email':'username')+'" required placeholder="o.seu@email.com"'+(admin?' value="'+ADMIN_EMAIL+'"':'')+'></div>'+
-  (admin?'':'<div class="field"><label for="cd">Código de acesso</label><input class="input" id="cd" type="text" autocomplete="current-password" autocapitalize="characters" spellcheck="false" required placeholder="UVB-XXXXXX" style="letter-spacing:.12em;text-transform:uppercase"></div>')+
-  '<button class="btn" id="b1" type="submit">'+(admin?'Receber link de acesso':'Entrar')+'</button>'+
-  (admin?'':'<p class="small muted" style="margin:14px 0 0">Não tem o código? Peça-o à UVB pelo <a href="https://wa.me/'+WA+'" target="_blank" rel="noopener" style="color:var(--bronze)">WhatsApp</a>.</p>')+'</div>'+
-  '<p class="msg" id="lm" role="alert"></p></form></div></div>';
+  '<div class="field"><label for="em">E-mail</label><input class="input" id="em" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="o.seu@email.com"'+(admin?' value="'+ADMIN_EMAIL+'"':'')+'></div>'+
+  '<div class="field"><label for="cd">'+(admin?'Palavra-passe':'Código de acesso')+'</label><div style="position:relative"><input class="input" id="cd" name="password" type="password" autocomplete="current-password" autocorrect="off" autocapitalize="'+(admin?'none':'characters')+'" spellcheck="false" required placeholder="'+(admin?'A sua palavra-passe':'UVB-XXXXX-XXXXX')+'" style="padding-right:96px'+(admin?'':';letter-spacing:.12em')+'"><button type="button" id="eye" class="linkbtn" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);text-decoration:none;font-size:13px">Mostrar</button></div></div>'+
+  '<button class="btn" id="b1" type="submit">Entrar</button>'+
+  (admin?'<button class="linkbtn" type="button" id="ml" style="margin-top:8px">Prefiro receber um link no e-mail</button>':'<p class="small muted" style="margin:14px 0 0">Não tem o código? Peça-o à UVB pelo <a href="https://wa.me/'+WA+'" target="_blank" rel="noopener" style="color:var(--bronze)">WhatsApp</a>.</p>')+
+  '<p class="msg" id="lm" role="alert" aria-live="polite"></p></form></div></div>';
   reveal(mount);
-  if(!reduce){$('lwax').animate([{transform:'scale(1.3) rotate(-14deg)',opacity:0},{transform:'scale(1) rotate(-6deg)',opacity:1}],{duration:1400,delay:500,easing:'cubic-bezier(.16,1,.3,1)',fill:'both'})}
+  if(!reduce){try{$('lwax').animate([{transform:'scale(1.3) rotate(-14deg)',opacity:0},{transform:'scale(1) rotate(-6deg)',opacity:1}],{duration:1400,delay:500,easing:'cubic-bezier(.16,1,.3,1)',fill:'both'})}catch(_){}}
   const lm=$('lm');const say=(t,ok)=>{lm.textContent=t;lm.classList.toggle('ok',!!ok)};let busy=false;
+  const cd=$('cd');$('eye').addEventListener('click',()=>{const show=cd.type==='password';cd.type=show?'text':'password';$('eye').textContent=show?'Esconder':'Mostrar';cd.focus()});
+  const lock=on=>{busy=on;$('b1').disabled=on;$('b1').textContent=on?'A entrar…':'Entrar'};
   $('lf').addEventListener('submit',async e=>{
     e.preventDefault();if(busy)return;
-    const email=$('em').value.trim().toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('Escreva um e-mail válido.');return}
-    busy=true;$('b1').disabled=true;say('');
-    try{
-      if(admin){
-        const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin+location.pathname}});
-        if(error)throw error;
-        say('Enviámos um link de acesso para '+email+'. Abra-o neste dispositivo para entrar.',true);
-      }else{
-        const code=normCode($('cd').value);
-        if(code.length<10){say('Escreva o código completo, por exemplo UVB-7KQ4MX.');busy=false;$('b1').disabled=false;return}
-        const {error}=await sb.auth.signInWithPassword({email,password:code});
-        if(error){say(/rate|many/i.test(error.message)?'Demasiadas tentativas. Aguarde um minuto e tente de novo.':'E-mail ou código de acesso incorrecto. Confirme a mensagem da UVB.');busy=false;$('b1').disabled=false;return}
-        say('Bem-vindo.',true);opts.onIn&&opts.onIn();
-      }
-    }catch(err){say(/rate|seconds|429/i.test(String(err&&err.message))?'Pediu demasiadas vezes. Aguarde alguns minutos e tente de novo.':'Não foi possível enviar agora. Tente de novo.')}
-    busy=false;$('b1').disabled=false;
+    const email=$('em').value.trim().toLowerCase();const raw=cd.value;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('Escreva um e-mail válido.');$('em').focus();return}
+    if(!raw.trim()){say(admin?'Escreva a palavra-passe.':'Escreva o código de acesso, por exemplo UVB-7KQ4M-XA3RT.');cd.focus();return}
+    lock(true);say('');
+    const tries=isClientCode(raw)?[normCode(raw),raw.trim()]:[raw,raw.trim()];
+    let error=null;
+    for(const pw of [...new Set(tries)]){
+      if(!pw)continue;
+      try{const r=await withTimeout(sb.auth.signInWithPassword({email,password:pw}),20000);error=r.error;if(!error)break}
+      catch(err){error=err;break}
+    }
+    if(!error){say('Bem-vindo.',true);opts.onIn&&opts.onIn();return}
+    lock(false);
+    const m=String(error&&error.message||'');
+    say(/timeout|fetch|network|load failed/i.test(m)?'Sem ligação. Verifique a internet e tente de novo.':/rate|many/i.test(m)?'Demasiadas tentativas. Aguarde um minuto e tente de novo.':(admin?'E-mail ou palavra-passe incorrectos.':'E-mail ou código de acesso incorrecto. Confirme a mensagem da UVB.'));
+  });
+  if(admin)$('ml').addEventListener('click',async()=>{
+    const email=$('em').value.trim().toLowerCase();if(!email){say('Escreva o e-mail.');return}
+    $('ml').disabled=true;say('');
+    try{const {error}=await withTimeout(sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin+location.pathname}}),20000);if(error)throw error;say('Enviámos um link para '+email+'. Abra-o no mesmo navegador onde está agora (não dentro da app do Gmail).',true)}
+    catch(err){say(/rate|seconds|429/i.test(String(err&&err.message))?'Já pedimos links demais esta hora. Use a palavra-passe ou aguarde.':'Não foi possível enviar o link agora.')}
+    $('ml').disabled=false;
   });
 }
-function newCode(){const A='ACDEFGHJKMNPQRTUVWXY34679';const b=new Uint32Array(6);crypto.getRandomValues(b);return 'UVB-'+Array.from(b,x=>A[x%A.length]).join('')}
+function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))])}
+function newCode(){const A='ACDEFGHJKMNPQRTUVWXY34679';const b=new Uint32Array(10);crypto.getRandomValues(b);const s=Array.from(b,x=>A[x%A.length]).join('');return 'UVB-'+s.slice(0,5)+'-'+s.slice(5)}
 
-window.UVB={sb,$,esc,mt,dt,dur,mb,today,wa,I,WA,ADMIN_EMAIL,reduce,toast,effects,reveal,footer,sealScroll,loginView,countUp,newCode};
+window.UVB={sb,$,esc,mt,dt,dur,mb,today,wa,I,WA,ADMIN_EMAIL,reduce,toast,effects,reveal,footer,sealScroll,loginView,countUp,newCode,withTimeout};
 })();
